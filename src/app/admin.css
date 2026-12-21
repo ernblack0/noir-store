@@ -1,0 +1,1486 @@
+/* ===================================================================== */
+/* ===================== NOIR ADMIN — V15 WORKSPACE ==================== */
+/* A complete, self-contained design system for the admin panel.         */
+/* Storefront styles stay untouched.                                     */
+/* ===================================================================== */
+
+.nk-admin {
+  --nk-bg: #f4ece0;
+  --nk-bg-2: #efe2cf;
+  --nk-surface: #fffaf2;
+  --nk-surface-2: #f8efe2;
+  --nk-ink: #2a1c14;
+  --nk-ink-soft: #6d5443;
+  --nk-line: rgba(74, 43, 35, 0.14);
+  --nk-accent: #b96338;
+  --nk-accent-2: #e09a6a;
+  --nk-accent-ink: #ffffff;
+  --nk-danger: #b23b2c;
+  --nk-ok: #2f6b3a;
+  --nk-shadow: 0 18px 48px -28px rgba(74, 43, 35, 0.35);
+  --nk-grad: linear-gradient(120deg, #d18a61, #a95e3d 62%, #643a2b);
+  --nk-grad-soft: linear-gradient(135deg, #fff7ec, #f3e2cc);
+  --nk-radius: 22px;
+  min-height: 100svh;
+  color: var(--nk-ink);
+  background:
+    radial-gradient(60rem 32rem at 90% -10%, rgba(224, 154, 106, 0.28), transparent 62%),
+    radial-gradient(48rem 30rem at -10% 100%, rgba(185, 99, 56, 0.14), transparent 60%),
+    var(--nk-bg);
+  font-family: Vazirmatn, Manrope, sans-serif;
+}
+
+html[data-theme="dark"] .nk-admin,
+[data-theme="dark"] .nk-admin {
+  --nk-bg: #171210;
+  --nk-bg-2: #1f1815;
+  --nk-surface: #241c18;
+  --nk-surface-2: #2d231d;
+  --nk-ink: #f5ede4;
+  --nk-ink-soft: #cbb6a4;
+  --nk-line: rgba(255, 244, 232, 0.13);
+  --nk-accent: #f09a63;
+  --nk-accent-2: #c97a4d;
+  --nk-accent-ink: #1b110c;
+  --nk-danger: #ff8f7f;
+  --nk-ok: #8ad39a;
+  --nk-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8);
+  --nk-grad-soft: linear-gradient(135deg, #2a211c, #1e1613);
+  background:
+    radial-gradient(55rem 30rem at 92% -10%, rgba(240, 154, 99, 0.16), transparent 60%),
+    radial-gradient(46rem 32rem at -10% 100%, rgba(100, 58, 43, 0.35), transparent 62%),
+    var(--nk-bg);
+}
+
+/* Override legacy .admin box constraints */
+.admin.nk-admin {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--nk-ink);
+}
+
+.nk-admin *,
+.nk-admin *::before,
+.nk-admin *::after {
+  box-sizing: border-box;
+}
+.nk-admin button,
+.nk-admin a,
+.nk-admin input,
+.nk-admin textarea,
+.nk-admin select {
+  font-family: inherit;
+}
+.nk-admin button {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.nk-admin .buy {
+  color: #fff !important;
+  background: var(--nk-grad) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 12px 26px -14px rgba(100, 58, 43, 0.8) !important;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  min-height: 46px;
+  padding: 0.75rem 1.5rem;
+}
+.nk-admin .buy:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px -16px rgba(100, 58, 43, 0.9) !important;
+}
+.nk-admin :is(input, textarea, select) {
+  background: var(--nk-surface) !important;
+  color: var(--nk-ink) !important;
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 13px !important;
+  padding: 0.68rem 0.85rem;
+  font-size: 0.88rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.nk-admin :is(input, textarea, select):focus {
+  outline: none;
+  border-color: var(--nk-accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nk-accent) 22%, transparent);
+}
+.nk-admin :is(input, textarea)::placeholder {
+  color: var(--nk-ink-soft);
+  opacity: 0.75;
+}
+.nk-admin small {
+  color: var(--nk-ink-soft);
+}
+.nk-admin .ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+/* ---------------------------- LOGIN ---------------------------- */
+.admin.nk-login-page {
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vw, 40px) !important;
+}
+.nk-login {
+  width: min(1040px, 100%);
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  border-radius: 34px;
+  overflow: hidden;
+  background: var(--nk-surface);
+  border: 1px solid var(--nk-line);
+  box-shadow: 0 40px 120px -50px rgba(60, 34, 22, 0.65), 0 2px 0 rgba(255, 255, 255, 0.4) inset;
+  animation: nkRise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.nk-login-art {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(28px, 4vw, 52px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  color: #fdf3e7;
+  background:
+    radial-gradient(60% 50% at 78% 18%, rgba(255, 210, 160, 0.55), transparent 60%),
+    radial-gradient(50% 45% at 10% 90%, rgba(255, 190, 130, 0.28), transparent 60%),
+    linear-gradient(160deg, #7a4630 0%, #3d2419 55%, #1c110c 100%);
+}
+.nk-login-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+  opacity: 0.5;
+}
+.nk-art-eyebrow {
+  font: 700 0.66rem/1.4 Manrope, sans-serif;
+  letter-spacing: 0.26em;
+  opacity: 0.75;
+}
+.nk-login-art > b {
+  font: 800 clamp(3.4rem, 7vw, 5.6rem)/0.95 Syne, sans-serif;
+  letter-spacing: 0.08em;
+  color: #ffe4c6;
+  text-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+.nk-login-art > p {
+  max-width: 34ch;
+  font-size: 0.95rem;
+  line-height: 1.95;
+  opacity: 0.9;
+}
+.nk-login-art ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.nk-login-art li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.nk-login-art li .ic {
+  width: 20px;
+  height: 20px;
+  color: #ffd2a6;
+  flex: none;
+}
+.nk-art-ring {
+  position: absolute;
+  z-index: -1;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  top: -120px;
+  inset-inline-end: -120px;
+  border: 1px solid rgba(255, 220, 180, 0.35);
+  box-shadow:
+    0 0 0 34px rgba(255, 220, 180, 0.07),
+    0 0 0 76px rgba(255, 220, 180, 0.05),
+    inset 0 0 80px rgba(255, 220, 180, 0.12);
+}
+.nk-login-form {
+  padding: clamp(24px, 3.4vw, 46px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--nk-surface);
+}
+.nk-login-top {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.nk-login-top button,
+.nk-login-top a {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--nk-line) !important;
+  background: var(--nk-surface-2) !important;
+  color: var(--nk-ink) !important;
+  font-weight: 800;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.nk-login-head {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  text-align: start;
+}
+.nk-login-head .badge {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  background: var(--nk-grad);
+  color: #fff;
+  box-shadow: 0 16px 32px -12px rgba(100, 58, 43, 0.8);
+  animation: nkFloat 5s ease-in-out infinite;
+}
+.nk-login-head h2 {
+  font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+  letter-spacing: -0.02em;
+  margin-top: 6px;
+}
+.nk-login-head p {
+  color: var(--nk-ink-soft);
+  font-size: 0.87rem;
+  line-height: 1.85;
+}
+.nk-admin .segment {
+  display: flex;
+  width: 100%;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 15px;
+  background: var(--nk-surface-2);
+  border: 1px solid var(--nk-line);
+}
+.nk-admin .segment button {
+  flex: 1;
+  border: 0 !important;
+  border-radius: 11px !important;
+  padding: 0.55rem 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: transparent !important;
+  color: var(--nk-ink-soft) !important;
+}
+.nk-admin .segment button[aria-pressed="true"] {
+  background: var(--nk-grad) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 18px -10px rgba(100, 58, 43, 0.8);
+}
+.nk-login-form form {
+  display: grid;
+  gap: 11px;
+}
+.nk-admin .field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--nk-surface-2);
+  border: 1px solid var(--nk-line);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.nk-admin .field:focus-within {
+  border-color: var(--nk-accent);
+  background: var(--nk-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nk-accent) 20%, transparent);
+}
+.nk-admin .field .ic {
+  width: 19px;
+  height: 19px;
+  color: var(--nk-accent);
+  flex: none;
+}
+.nk-admin .field input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0.82rem 0 !important;
+}
+.nk-login-form .form-error {
+  border-radius: 13px;
+  font-size: 0.82rem;
+}
+.nk-login-foot {
+  font-size: 0.78rem;
+  color: var(--nk-ink-soft);
+  line-height: 1.9;
+}
+.nk-login-foot code {
+  direction: ltr;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--nk-surface-2);
+  border: 1px solid var(--nk-line);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: var(--nk-accent);
+  font-size: 0.78rem;
+}
+
+/* ---------------------------- SHELL ---------------------------- */
+.nk-shell {
+  display: grid;
+  grid-template-columns: 262px minmax(0, 1fr);
+  min-height: 100svh;
+}
+.nk-side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 16px 18px;
+  background: linear-gradient(180deg, rgba(255, 250, 242, 0.86), rgba(248, 239, 226, 0.7));
+  border-inline-start: 1px solid var(--nk-line);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  overflow-y: auto;
+  z-index: 20;
+}
+[data-theme="dark"] .nk-side {
+  background: linear-gradient(180deg, rgba(36, 28, 24, 0.92), rgba(23, 18, 16, 0.86));
+}
+.nk-brand {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px 14px;
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid var(--nk-line);
+}
+.nk-brand b {
+  font: 800 1.65rem/1 Syne, sans-serif;
+  letter-spacing: 0.2em;
+  direction: ltr;
+  background: var(--nk-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-align: start;
+}
+.nk-brand span {
+  font: 700 0.6rem/1.6 Manrope, sans-serif;
+  letter-spacing: 0.24em;
+  color: var(--nk-ink-soft);
+  direction: ltr;
+  text-align: start;
+}
+.nk-nav {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  align-content: start;
+}
+.nk-nav button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid transparent !important;
+  border-radius: 15px !important;
+  background: transparent !important;
+  color: var(--nk-ink) !important;
+  text-align: start;
+  cursor: pointer;
+}
+.nk-nav button i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--nk-surface-2);
+  border: 1px solid var(--nk-line);
+  color: var(--nk-accent);
+  transition: inherit;
+}
+.nk-nav button i .ic {
+  width: 19px;
+  height: 19px;
+}
+.nk-nav button > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.nk-nav button b {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.nk-nav button small {
+  font-size: 0.68rem;
+  color: var(--nk-ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nk-nav button em {
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 800;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--nk-accent) 16%, transparent);
+  color: var(--nk-accent);
+}
+.nk-nav button:hover {
+  background: var(--nk-surface) !important;
+  border-color: var(--nk-line) !important;
+  transform: translateX(-3px);
+  box-shadow: var(--nk-shadow);
+}
+[dir="ltr"] .nk-nav button:hover {
+  transform: translateX(3px);
+}
+.nk-nav button[aria-pressed="true"] {
+  background: var(--nk-grad) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 16px 30px -16px rgba(100, 58, 43, 0.85) !important;
+  transform: none !important;
+}
+.nk-nav button[aria-pressed="true"] i {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.nk-nav button[aria-pressed="true"] small {
+  color: rgba(255, 255, 255, 0.78);
+}
+.nk-nav button[aria-pressed="true"] em {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+.nk-side-foot {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nk-line);
+}
+.nk-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 15px;
+  background: var(--nk-surface);
+  border: 1px solid var(--nk-line);
+  min-width: 0;
+}
+.nk-user i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--nk-grad);
+  color: #fff;
+}
+.nk-user i .ic {
+  width: 17px;
+  height: 17px;
+}
+.nk-user > span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.4;
+}
+.nk-user b {
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nk-user small {
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nk-side-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.nk-side-actions a,
+.nk-side-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 6px;
+  border-radius: 13px !important;
+  border: 1px solid var(--nk-line) !important;
+  background: var(--nk-surface) !important;
+  color: var(--nk-ink) !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none !important;
+}
+.nk-side-actions .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--nk-accent);
+}
+.nk-side-actions button:hover {
+  border-color: color-mix(in srgb, var(--nk-danger) 45%, transparent) !important;
+  color: var(--nk-danger) !important;
+}
+
+/* ---------------------------- MAIN ---------------------------- */
+.nk-main {
+  min-width: 0;
+  padding: 22px clamp(16px, 3vw, 38px) 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.nk-top {
+  position: sticky;
+  top: 12px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 18px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--nk-surface) 82%, transparent);
+  border: 1px solid var(--nk-line);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: var(--nk-shadow);
+}
+.nk-top-title {
+  display: grid;
+  line-height: 1.4;
+  min-width: 0;
+}
+.nk-top-title small {
+  font: 700 0.58rem/1.4 Manrope, sans-serif;
+  letter-spacing: 0.22em;
+  color: var(--nk-accent);
+  direction: ltr;
+  text-align: start;
+}
+.nk-top-title b {
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nk-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.nk-top-actions button,
+.nk-top-actions a {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px !important;
+  border: 1px solid var(--nk-line) !important;
+  background: var(--nk-surface-2) !important;
+  color: var(--nk-ink) !important;
+  font-weight: 800;
+  font-size: 0.76rem;
+  text-decoration: none;
+}
+.nk-top-actions button:hover,
+.nk-top-actions a:hover {
+  background: var(--nk-surface) !important;
+  border-color: var(--nk-accent) !important;
+  color: var(--nk-accent) !important;
+}
+.nk-top-actions .ic {
+  width: 18px;
+  height: 18px;
+}
+.nk-mobile-tabs {
+  display: none;
+}
+.nk-welcome {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 6px 2px;
+}
+.nk-welcome small {
+  font: 700 0.62rem/1.5 Manrope, sans-serif;
+  letter-spacing: 0.22em;
+  color: var(--nk-accent);
+  direction: ltr;
+  display: block;
+}
+.nk-welcome h1 {
+  font-size: clamp(1.5rem, 3vw, 2.15rem);
+  letter-spacing: -0.03em;
+  margin: 4px 0 6px;
+  line-height: 1.3;
+}
+.nk-welcome p {
+  color: var(--nk-ink-soft);
+  max-width: 64ch;
+  font-size: 0.86rem;
+  line-height: 1.9;
+}
+.nk-loading {
+  min-height: 60svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--nk-ink-soft);
+}
+
+/* --------------------------- SHARED PANELS --------------------------- */
+.nk-admin .nk-panel,
+.nk-admin .box.nk-panel {
+  background: var(--nk-surface) !important;
+  border: 1px solid var(--nk-line) !important;
+  border-radius: var(--nk-radius) !important;
+  box-shadow: var(--nk-shadow) !important;
+  padding: 18px 20px !important;
+  margin: 0 0 12px !important;
+  display: grid;
+  gap: 8px;
+  color: var(--nk-ink) !important;
+  backdrop-filter: none !important;
+}
+.nk-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.nk-panel-head h3 {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.nk-admin .nk-link {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--nk-accent) !important;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 2px !important;
+  box-shadow: none !important;
+}
+.nk-admin .nk-link:hover {
+  transform: none !important;
+  text-decoration: underline;
+}
+
+/* --------------------------- DASHBOARD --------------------------- */
+.nk-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.nk-stat {
+  position: relative;
+  overflow: hidden;
+  display: grid !important;
+  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 1px;
+  text-align: start;
+  padding: 16px 16px 15px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--nk-line) !important;
+  background: var(--nk-surface) !important;
+  color: var(--nk-ink) !important;
+  box-shadow: var(--nk-shadow) !important;
+  cursor: pointer;
+}
+.nk-stat::after {
+  content: "";
+  position: absolute;
+  inset: auto -30% -60% auto;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--nk-accent) 26%, transparent), transparent 70%);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.nk-stat > i {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: var(--nk-grad);
+  color: #fff;
+  box-shadow: 0 12px 22px -12px rgba(100, 58, 43, 0.8);
+}
+.nk-stat[data-tone="1"] > i {
+  background: linear-gradient(135deg, #e6b587, #b98a58 60%, #7a5636);
+}
+.nk-stat[data-tone="2"] > i {
+  background: linear-gradient(135deg, #8f8a6c, #565038 60%, #2f2a1c);
+}
+.nk-stat > i .ic {
+  width: 21px;
+  height: 21px;
+}
+.nk-stat small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--nk-ink-soft);
+  align-self: end;
+}
+.nk-stat b {
+  font: 800 clamp(1.1rem, 2vw, 1.45rem) Manrope, Vazirmatn, sans-serif;
+  direction: ltr;
+  text-align: start;
+  color: var(--nk-ink);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nk-stat-arrow {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 14px;
+  font-size: 0.8rem;
+  color: var(--nk-accent);
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.nk-stat:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--nk-accent) 45%, transparent) !important;
+}
+.nk-stat:hover .nk-stat-arrow {
+  opacity: 1;
+  transform: none;
+}
+.nk-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.nk-cols .nk-panel {
+  margin-bottom: 0 !important;
+}
+.nk-quick-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nk-quick-grid button {
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 999px !important;
+  background: var(--nk-surface-2) !important;
+  color: var(--nk-ink) !important;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.7rem 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.nk-quick-grid button:hover {
+  border-color: var(--nk-accent) !important;
+  color: var(--nk-accent) !important;
+  transform: translateY(-2px);
+  box-shadow: var(--nk-shadow);
+}
+.nk-quick-grid .buy {
+  border-radius: 999px !important;
+}
+
+/* ----------------------- EXISTING ADMIN MODULES ----------------------- */
+.nk-admin .adm-content {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.nk-admin .adm-content > .nk-panel + .nk-panel,
+.nk-admin .adm-content > .adm-order,
+.nk-admin .adm-content > .adm-form,
+.nk-admin .adm-content > .adm-line,
+.nk-admin .adm-content > .adm-product-list {
+  margin-bottom: 0;
+}
+.nk-admin .adm-content .box:not(.nk-panel) {
+  background: var(--nk-surface) !important;
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--nk-shadow) !important;
+  padding: 16px 18px !important;
+  margin: 0 !important;
+  color: var(--nk-ink) !important;
+  backdrop-filter: none !important;
+}
+.nk-admin .adm-content .box.item {
+  border-radius: 18px !important;
+}
+.nk-admin .adm-form h3 {
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+.nk-admin .adm-form h4 {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--nk-accent) !important;
+  margin: 14px 0 2px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--nk-line);
+}
+.nk-admin .adm-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--nk-ink-soft) !important;
+}
+.nk-admin .adm-form label input,
+.nk-admin .adm-form label textarea,
+.nk-admin .adm-form label select {
+  width: 100%;
+}
+.nk-admin .adm-form input,
+.nk-admin .adm-form textarea,
+.nk-admin .adm-form select {
+  background: var(--nk-surface-2) !important;
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 13px !important;
+  padding: 0.68rem 0.8rem !important;
+  font-size: 0.86rem;
+}
+.nk-admin .adm-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.nk-admin .adm-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.nk-admin .adm-form-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 6px;
+}
+.nk-admin .adm-form-actions button[type="button"],
+.nk-admin button.adm-danger,
+.nk-admin .adm-inline-actions button:not(.buy) {
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 999px !important;
+  background: var(--nk-surface-2) !important;
+  color: var(--nk-ink) !important;
+  padding: 0.65rem 1.1rem;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.nk-admin button.adm-danger,
+.nk-admin button.adm-danger .ic {
+  color: var(--nk-danger) !important;
+}
+.nk-admin button.adm-danger {
+  border-color: color-mix(in srgb, var(--nk-danger) 35%, transparent) !important;
+  background: color-mix(in srgb, var(--nk-danger) 9%, transparent) !important;
+}
+.nk-admin .adm-form-actions button:hover,
+.nk-admin button.adm-danger:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--nk-shadow);
+}
+.nk-admin .adm-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--nk-line);
+}
+.nk-admin .adm-form-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 999px !important;
+  padding: 0.45rem 0.9rem !important;
+  background: var(--nk-surface-2) !important;
+  color: var(--nk-ink) !important;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.nk-admin .adm-form-head button .ic {
+  width: 15px;
+  height: 15px;
+}
+.nk-admin .adm-uploads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+}
+.nk-admin .adm-upload-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid var(--nk-line);
+  background: var(--nk-surface-2);
+}
+.nk-admin .adm-upload-item.is-cover {
+  border-color: var(--nk-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nk-accent) 22%, transparent);
+}
+.nk-admin .adm-upload-item > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nk-admin .adm-upload-item > div {
+  position: absolute;
+  inset: auto 5px 5px 5px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.nk-admin .adm-upload-item button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 10px !important;
+  background: rgba(20, 12, 8, 0.72) !important;
+  color: #fff !important;
+  border: 0 !important;
+  backdrop-filter: blur(6px);
+  box-shadow: none !important;
+}
+.nk-admin .adm-cover-tag {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  background: var(--nk-grad);
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+.nk-admin .adm-upload-add {
+  display: grid !important;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  aspect-ratio: 1;
+  border: 1.5px dashed color-mix(in srgb, var(--nk-accent) 55%, var(--nk-line)) !important;
+  border-radius: 18px !important;
+  background: var(--nk-surface-2) !important;
+  cursor: pointer;
+  text-align: center;
+  padding: 0.6rem;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.nk-admin .adm-upload-add:hover {
+  background: color-mix(in srgb, var(--nk-accent) 8%, var(--nk-surface-2)) !important;
+  transform: translateY(-2px);
+}
+.nk-admin .adm-upload-add .ic {
+  width: 26px;
+  height: 26px;
+  color: var(--nk-accent);
+}
+.nk-admin .adm-upload-add span {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--nk-ink);
+}
+.nk-admin .adm-upload-add small {
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+.nk-admin .adm-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 9px;
+}
+.nk-admin .adm-color {
+  border: 1px solid var(--nk-line);
+  border-radius: 17px;
+  padding: 0.7rem 0.8rem;
+  background: var(--nk-surface-2);
+  display: grid;
+  gap: 0.5rem;
+  opacity: 0.7;
+  transition: opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.nk-admin .adm-color.is-active {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--nk-accent) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nk-accent) 12%, transparent);
+}
+.nk-admin .adm-form .adm-color-toggle {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--nk-ink) !important;
+  font-size: 0.86rem !important;
+}
+.nk-admin .adm-form .adm-color-toggle input,
+.nk-admin .adm-form .adm-color-main input {
+  width: auto !important;
+  padding: 0 !important;
+  accent-color: var(--nk-accent);
+}
+.nk-admin .adm-color-toggle i {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 2px solid #fff8;
+  box-shadow: 0 0 0 1px var(--nk-line);
+}
+.nk-admin .adm-form .adm-color-main {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem !important;
+  cursor: pointer;
+  color: var(--nk-ink-soft) !important;
+}
+.nk-admin .adm-stock-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nk-admin .adm-stock-row label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.66rem;
+  text-align: center;
+  flex: 1;
+  min-width: 54px;
+}
+.nk-admin .adm-stock-row input {
+  padding: 0.38rem 0.3rem !important;
+  text-align: center;
+  min-width: 0;
+}
+.nk-admin .adm-promo {
+  border: 1px solid var(--nk-line);
+  border-radius: 17px;
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.55rem;
+  background: var(--nk-surface-2);
+  margin-bottom: 0.6rem;
+}
+.nk-admin .adm-promo .adm-row {
+  grid-template-columns: 1fr 2fr;
+}
+.nk-admin .bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 0;
+}
+.nk-admin .bar input {
+  flex: 1;
+  min-width: 0;
+}
+.nk-admin .bar .buy {
+  min-height: 44px;
+  padding-inline: 1.3rem;
+}
+.nk-admin .adm-product-list {
+  display: grid;
+  gap: 9px;
+}
+.nk-admin .adm-product.item {
+  display: grid !important;
+  grid-template-columns: 62px minmax(0, 1fr) auto auto !important;
+  align-items: center;
+  gap: 12px !important;
+  padding: 10px 12px !important;
+  border-radius: 18px !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.nk-admin .adm-product.item:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--nk-accent) 40%, transparent) !important;
+}
+.nk-admin .adm-product img,
+.nk-admin .adm-product .media-fallback.small {
+  width: 62px !important;
+  height: 74px !important;
+  border-radius: 14px;
+  object-fit: cover;
+  position: static !important;
+  inset: auto !important;
+}
+.nk-admin .adm-product > span {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.nk-admin .adm-product > span b {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.nk-admin .adm-product > span small {
+  font-size: 0.72rem;
+}
+.nk-admin .adm-product > button {
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 12px !important;
+  background: var(--nk-surface-2) !important;
+  color: var(--nk-ink) !important;
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.nk-admin .adm-product > button:hover {
+  border-color: var(--nk-accent) !important;
+  color: var(--nk-accent) !important;
+  transform: translateY(-2px);
+}
+.nk-admin .adm-product > button.adm-danger {
+  border-color: color-mix(in srgb, var(--nk-danger) 35%, transparent) !important;
+  background: color-mix(in srgb, var(--nk-danger) 9%, transparent) !important;
+  color: var(--nk-danger) !important;
+  padding: 0.5rem !important;
+  width: 38px;
+  height: 38px;
+  justify-content: center;
+}
+.nk-admin .adm-product > button .ic {
+  width: 16px;
+  height: 16px;
+}
+.nk-admin .adm-h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 8px 4px 0;
+}
+.nk-admin .adm-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 0.7rem 0.8rem;
+  border-radius: 15px;
+  background: var(--nk-surface-2);
+  border: 1px solid var(--nk-line);
+  font-size: 0.84rem;
+}
+.nk-admin .adm-line b {
+  font-weight: 800;
+}
+.nk-admin .adm-line small {
+  font-size: 0.74rem;
+}
+.nk-admin .adm-line strong {
+  margin-inline-start: auto;
+}
+.nk-admin .adm-line p {
+  flex-basis: 100%;
+  color: var(--nk-ink-soft);
+  font-size: 0.8rem;
+}
+.nk-admin .adm-line .stars {
+  color: #d99a36;
+  letter-spacing: 1px;
+}
+.nk-admin .adm-empty {
+  display: grid !important;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 34px 16px !important;
+}
+.nk-admin .adm-empty > .ic {
+  width: 38px;
+  height: 38px;
+  color: var(--nk-accent);
+}
+.nk-admin .adm-customer {
+  background: var(--nk-surface-2);
+  border: 1px solid var(--nk-line);
+  border-radius: 14px;
+}
+.nk-admin .adm-order-items li {
+  border-color: var(--nk-line);
+}
+.nk-admin .status-pill {
+  border-radius: 99px;
+  font-weight: 800;
+}
+.nk-admin .adm-loading,
+.nk-admin .adm-notfound {
+  color: var(--nk-ink-soft);
+}
+.nk-admin .spinner {
+  border-color: var(--nk-accent);
+  border-top-color: transparent;
+}
+
+/* ---------------------------- RESPONSIVE ---------------------------- */
+@media (max-width: 1080px) {
+  .nk-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .nk-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nk-side {
+    display: none;
+  }
+  .nk-main {
+    padding: 12px 12px 90px;
+  }
+  .nk-top {
+    position: sticky;
+    top: 8px;
+  }
+  .nk-mobile-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 6px;
+    border-radius: 18px;
+    background: var(--nk-surface);
+    border: 1px solid var(--nk-line);
+    box-shadow: var(--nk-shadow);
+    scrollbar-width: none;
+  }
+  .nk-mobile-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .nk-mobile-tabs button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.55rem 0.85rem;
+    border-radius: 13px !important;
+    border: 1px solid transparent !important;
+    background: var(--nk-surface-2) !important;
+    color: var(--nk-ink) !important;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .nk-mobile-tabs button i {
+    display: inline-grid;
+    place-items: center;
+  }
+  .nk-mobile-tabs button .ic {
+    width: 16px;
+    height: 16px;
+    color: var(--nk-accent);
+  }
+  .nk-mobile-tabs button em {
+    font-style: normal;
+    font-size: 0.64rem;
+    font-weight: 800;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 99px;
+    display: inline-grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--nk-accent) 18%, transparent);
+    color: var(--nk-accent);
+  }
+  .nk-mobile-tabs button[aria-pressed="true"] {
+    background: var(--nk-grad) !important;
+    color: #fff !important;
+  }
+  .nk-mobile-tabs button[aria-pressed="true"] .ic,
+  .nk-mobile-tabs button[aria-pressed="true"] em {
+    color: #fff;
+  }
+  .nk-mobile-tabs button[aria-pressed="true"] em {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .nk-login {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+  }
+  .nk-login-art {
+    min-height: 220px;
+    padding: 24px;
+    justify-content: flex-end;
+  }
+  .nk-login-art > b {
+    font-size: 2.6rem;
+  }
+  .nk-login-art ul {
+    display: none;
+  }
+  .nk-login-art > p {
+    font-size: 0.84rem;
+    margin: 0;
+  }
+  .nk-art-ring {
+    top: -140px;
+    inset-inline-end: -80px;
+  }
+}
+@media (max-width: 720px) {
+  .nk-cols {
+    grid-template-columns: 1fr;
+  }
+  .nk-admin .adm-row,
+  .nk-admin .adm-row.three,
+  .nk-admin .adm-promo .adm-row {
+    grid-template-columns: 1fr;
+  }
+  .nk-welcome {
+    padding-top: 4px;
+  }
+  .nk-top {
+    padding: 8px 10px 8px 12px;
+  }
+}
+@media (max-width: 560px) {
+  .nk-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .nk-stat {
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 12px !important;
+    border-radius: 17px !important;
+  }
+  .nk-stat > i {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .nk-stat small {
+    font-size: 0.66rem;
+  }
+  .nk-stat b {
+    font-size: 1rem;
+  }
+  .nk-admin .nk-panel,
+  .nk-admin .adm-content .box:not(.nk-panel) {
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+  .nk-admin .adm-product.item {
+    grid-template-columns: 50px minmax(0, 1fr) auto auto !important;
+    gap: 8px !important;
+    padding: 8px !important;
+  }
+  .nk-admin .adm-product img,
+  .nk-admin .adm-product .media-fallback.small {
+    width: 50px !important;
+    height: 62px !important;
+  }
+  .nk-admin .adm-product > button span {
+    display: none;
+  }
+  .nk-admin .adm-product > button {
+    padding: 0.45rem !important;
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+  }
+  .nk-quick-grid button {
+    flex: 1 1 auto;
+  }
+  .nk-login-form {
+    padding: 22px 18px;
+  }
+  .nk-admin .field input {
+    padding: 0.72rem 0 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nk-admin *,
+  .nk-admin *::before,
+  .nk-admin *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes nkRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+@keyframes nkFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
