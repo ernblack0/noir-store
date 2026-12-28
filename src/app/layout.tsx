@@ -3,6 +3,7 @@ import "./globals.css";
 import "./noir-additions.css";
 import "./admin.css";
 import "./noir-polish.css";
+import "./noir-account.css";
 import { ShopProvider } from "@/components/ShopProvider";
 import { getSiteData } from "@/lib/data";
 

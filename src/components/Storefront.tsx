@@ -1,5 +1,10 @@
 "use client";
 
+import { AccountPanel } from "./AccountDashboard";
+import { manualColors } from "@/lib/constants";
+import { Showcase } from "./Showcase";
+import { smartSearch, suggest } from "@/lib/search";
+import { PhotoNav } from "./PhotoNav";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +14,7 @@ import { Icon } from "./Icon";
 import { BagDrawer, colorHex, colorName } from "./BagDrawer";
 import { api } from "@/lib/client";
 import { formatDate, normalizeSearch, pick, toman } from "@/lib/format";
-import { COLORS, ORDER_STATUS, SIZES } from "@/lib/constants";
+import { COLORS, colorDef, ORDER_STATUS, SIZES } from "@/lib/constants";
 
 import type { OrderDTO, ProductDTO } from "@/lib/types";
 
@@ -29,7 +34,7 @@ const PANEL_TITLES: Record<Exclude<Panel, "">, [string, string]> = {
 
 function ProductImage({ product, alt, className }: { product: ProductDTO; alt?: string; className?: string }) {
   if (product.image) {
-    return <img src={product.image} alt={alt ?? ""} loading="lazy" className={className} />;
+    return <img src={product.image} alt={alt ?? ""} loading="lazy" className={`p-media ${className ?? ""}`} />;
   }
   return (
     <span className={`media-fallback ${className || ""}`} aria-hidden="true">
@@ -46,6 +51,7 @@ export default function Storefront() {
 
   const [kind, setKind] = useState("all");
   const [index, setIndex] = useState(0);
+  const [photo, setPhoto] = useState({ id: "", i: 0 });
   const [colorsSel, setColorsSel] = useState<Record<string, string>>({});
   const [size, setSize] = useState<string>("L");
   const [panel, setPanel] = useState<Panel>("");
@@ -131,7 +137,15 @@ export default function Storefront() {
     };
   }, []);
 
-  const filtered = useMemo(() => products.filter((p) => kind === "all" || p.kind === kind), [products, kind]);
+  const [sold, setSold] = useState<Record<string, number>>({});
+  useEffect(() => {
+    fetch("/api/bestsellers").then((r) => r.json()).then((j) => setSold((j.data ?? j).sold ?? {})).catch(() => {});
+  }, []);
+  const filtered = useMemo(() => {
+    const inStock = products.filter((p) => (kind === "all" || p.kind === kind) && Object.values(p.stock).some((s) => Object.values(s).some((q) => q > 0)));
+    const best = inStock.filter((p) => sold[p.id]).sort((a, b) => sold[b.id] - sold[a.id]);
+    return (best.length ? best : inStock).slice(0, 10);
+  }, [products, kind, sold]);
   const current = filtered.length ? filtered[index % filtered.length] : null;
   const next = filtered.length > 1 ? filtered[(index + 1) % filtered.length] : null;
 
@@ -139,7 +153,7 @@ export default function Storefront() {
     if (index >= filtered.length) setIndex(0);
   }, [filtered.length, index]);
 
-  const currentColor = current ? (current.colors.includes(colorsSel[current.id] ?? "") ? colorsSel[current.id] : current.color) : "";
+  const currentColor = current ? (current.colors.includes(colorsSel[current.id] ?? "") ? colorsSel[current.id] : manualColors(current.colors)[0] ?? current.color) : "";
   const currentStock = current ? shop.stockOf(current.id, currentColor, size) : 0;
 
   const goTo = (product: ProductDTO, closePanel = true) => {
@@ -156,12 +170,7 @@ export default function Storefront() {
   const searchResults = useMemo(() => {
     const q = normalizeSearch(query);
     if (!q) return products.slice(0, 8);
-    return products.filter((p) => {
-      const hay = normalizeSearch(
-        [...Object.values(p.name), ...Object.values(p.info), p.brand, p.kind, ...p.colors.map((c) => colorName(c, 0)), ...p.colors.map((c) => colorName(c, 1))].join(" ")
-      );
-      return q.split(/\s+/).every((w) => hay.includes(w));
-    });
+    return smartSearch(products, q);
   }, [products, query]);
 
   const cartQty = cart.reduce((sum, i) => sum + i.qty, 0);
@@ -329,47 +338,7 @@ export default function Storefront() {
           </div>
         ) : (
           <>
-            <div className="stage">
-              <b className="word" aria-hidden="true">
-                {colorName(currentColor, lang)}
-              </b>
-              <div
-                className="viewer stage-photo"
-                onPointerDown={(e) => setSwipeStart(e.clientX)}
-                onPointerUp={(e) => {
-                  if (swipeStart === null || filtered.length < 2) return;
-                  const dx = e.clientX - swipeStart;
-                  if (Math.abs(dx) > 50) setIndex((i) => (i + (dx > 0 ? 1 : -1) + filtered.length) % filtered.length);
-                  setSwipeStart(null);
-                }}
-                onPointerCancel={() => setSwipeStart(null)}
-              >
-                <button
-                  type="button"
-                  className="stage-visual"
-                  onClick={() => goTo(current)}
-                  aria-label={t(`مشاهده ${pick(current.name, lang)}`, `View ${pick(current.name, lang)}`)}
-                >
-                  <ProductImage product={current} alt={pick(current.name, lang)} className="stage-img" />
-                </button>
-              </div>
-              {filtered.length > 1 && (
-                <button
-                  className="next"
-                  dir="ltr"
-                  onClick={() => setIndex((index + 1) % filtered.length)}
-                  aria-label={t("محصول بعدی", "Next product")}
-                >
-                  {next?.image ? (
-                    <img src={next.image} alt="" className="next-thumb" loading="lazy" />
-                  ) : (
-                    <span className="next-dot" style={{ background: colorHex(next?.color || "sand") }} />
-                  )}
-                  {t("بعدی", "Next")}
-                </button>
-              )}
-            </div>
-
+            <Showcase key={kind} items={filtered} onIndex={setIndex} onOpen={goTo} word={colorName(currentColor, lang) || "NOIR"} tint={colorDef(currentColor).hex}>
             <div className="panel">
               <div className="p-info">
                 <h2>
@@ -382,7 +351,7 @@ export default function Storefront() {
               </div>
               <div className="p-opts">
                 <div className="p-colors" role="group" aria-label={t("انتخاب رنگ", "Choose color")}>
-                  {COLORS.filter((c) => current.colors.includes(c.id)).map((c) => (
+                  {manualColors(current.colors).map(colorDef).map((c) => (
                     <button
                       key={c.id}
                       className="dot"
@@ -423,6 +392,7 @@ export default function Storefront() {
                 </button>
               </div>
             </div>
+            </Showcase>
           </>
         )}
       </section>
@@ -548,8 +518,9 @@ export default function Storefront() {
                   <span>
                     <b>{pick(p.name, lang)}</b>
                     <small>{toman(p.price, lang)}</small>
+                    <small>{Object.values(p.stock).flatMap((s) => Object.values(s)).reduce((a, b) => a + b, 0).toLocaleString(lang === 0 ? "fa-IR" : "en-US")} {t("عدد موجود", "in stock")}</small>
                     <span className="swatches" aria-hidden="true">
-                      {COLORS.filter((c) => p.colors.includes(c.id)).map((c) => (
+                      {manualColors(p.colors).map(colorDef).map((c) => (
                         <i key={c.id} style={{ background: c.hex }} />
                       ))}
                     </span>
@@ -693,12 +664,8 @@ function SidePanel({
   search: { query: string; setQuery: (q: string) => void; results: ProductDTO[] };
 }) {
   const shop = useShop();
-  const { lang, t, products, settings, user, favorites, login, register, logout, toast } = shop;
+  const { lang, t, products, settings, favorites, toast } = shop;
   const title = PANEL_TITLES[panel];
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [authError, setAuthError] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
-  const [orders, setOrders] = useState<OrderDTO[] | null>(null);
 
   // Support chat state
   const [messages, setMessages] = useState<{ q: string; a: string }[]>([]);
@@ -740,14 +707,6 @@ function SidePanel({
     return () => clearInterval(timer);
   }, [panel, ticketIds, refreshTickets]);
 
-  useEffect(() => {
-    if (panel !== "account" || !user) return;
-    setOrders(null);
-    api<OrderDTO[]>("/api/orders")
-      .then(setOrders)
-      .catch(() => setOrders([]));
-  }, [panel, user]);
-
   const askSupport = async (q: string) => {
     if (!q.trim() || chatBusy) return;
     setChatBusy(true);
@@ -765,26 +724,6 @@ function SidePanel({
       setMessages((prev) => [...prev, { q, a: err instanceof Error ? err.message : "خطا" }]);
     } finally {
       setChatBusy(false);
-    }
-  };
-
-  const submitAuth = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const email = String(form.get("email") || "");
-      const password = String(form.get("password") || "");
-      const name = String(form.get("name") || "");
-      if (mode === "login") await login(email, password);
-      else await register(email, password, name);
-      toast(lang === 0 ? "خوش آمدید!" : "Welcome!");
-      setMode("login");
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "خطا");
-    } finally {
-      setAuthBusy(false);
     }
   };
 
@@ -878,6 +817,11 @@ function SidePanel({
               placeholder={t("مثلاً: تیشرت زیتونی", "e.g. olive tee")}
               aria-label={t("جستجو", "Search")}
             />
+            {suggest(products, search.query) && (
+              <button className="row" onClick={() => search.setQuery(suggest(products, search.query))}>
+                {t("منظورت این بود:", "Did you mean:")} <b>{suggest(products, search.query)}</b>
+              </button>
+            )}
             {search.results.length ? (
               search.results.map((p) => (
                 <button className="row" key={p.id} onClick={() => onGo(p)}>
@@ -895,94 +839,7 @@ function SidePanel({
         )}
 
         {/* ---------- ACCOUNT ---------- */}
-        {panel === "account" && (
-          <div className="account">
-            <div className="welcome">
-              <i>
-                <Icon n="user" />
-              </i>
-              <b>{user ? t("خوش آمدید", "Welcome back") : t("به NOIR خوش آمدید", "Welcome to NOIR")}</b>
-              <small>{t("سفارش‌ها را ثبت و پیگیری کنید", "Order and track with ease")}</small>
-            </div>
-
-            {user ? (
-              <>
-                <div className="account-card">
-                  <b>{user.name || user.email}</b>
-                  <small dir="ltr">{user.email}</small>
-                  {user.role === "admin" && (
-                    <Link href="/admin" className="buy" onClick={onClose}>
-                      {t("ورود به پنل مدیریت", "Open admin panel")}
-                    </Link>
-                  )}
-                  <button
-                    onClick={() => {
-                      logout().then(() => toast(lang === 0 ? "از حساب خارج شدید." : "Signed out."));
-                    }}
-                  >
-                    {t("خروج از حساب", "Sign out")}
-                  </button>
-                </div>
-                <h3>{t("سفارش‌های من", "My orders")}</h3>
-                {orders === null && <p>{t("در حال بارگذاری…", "Loading…")}</p>}
-                {orders && !orders.length && <p>{t("هنوز سفارشی ثبت نکرده‌اید.", "You have no orders yet.")}</p>}
-                {orders?.map((o) => (
-                  <article className="order-card" key={o.code}>
-                    <div>
-                      <b dir="ltr">{o.code}</b>
-                      <small>{formatDate(o.date, lang)}</small>
-                    </div>
-                    <span className={`status-pill status-${o.status}`}>{pick(ORDER_STATUS[o.status] || ORDER_STATUS[0], lang)}</span>
-                    <p>{o.items.map((it) => `${pick(it.name, lang)} · ${it.size} ×${it.qty}`).join("، ")}</p>
-                    <strong>{toman(o.total, lang)}</strong>
-                  </article>
-                ))}
-              </>
-            ) : (
-              <>
-                <div className="segment">
-                  <button type="button" aria-pressed={mode === "login"} onClick={() => setMode("login")}>
-                    {t("ورود", "Sign in")}
-                  </button>
-                  <button type="button" aria-pressed={mode === "register"} onClick={() => setMode("register")}>
-                    {t("ثبت‌نام", "Register")}
-                  </button>
-                </div>
-                <form onSubmit={submitAuth}>
-                  {mode === "register" && <input name="name" maxLength={80} placeholder={t("نام شما (اختیاری)", "Your name (optional)")} />}
-                  <input name="email" type="email" required placeholder={t("ایمیل", "Email")} autoComplete="email" />
-                  <input
-                    name="password"
-                    type="password"
-                    required
-                    minLength={8}
-                    placeholder={t("رمز (۸ حرف یا بیشتر)", "Password (8+ characters)")}
-                    autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  />
-                  {authError && (
-                    <p className="form-error" role="alert">
-                      {authError}
-                    </p>
-                  )}
-                  <button className="buy" disabled={authBusy}>
-                    {authBusy ? t("لطفاً صبر کنید…", "Please wait…") : mode === "login" ? t("ورود", "Sign in") : t("ساخت حساب", "Create account")}
-                  </button>
-                </form>
-              </>
-            )}
-
-            <Link className="adminlink" href="/admin" onClick={onClose}>
-              <i>
-                <Icon n="lock" />
-              </i>
-              <span>
-                <b>{t("ورود مدیر", "Admin sign in")}</b>
-                <small>{t("مدیریت محصولات، انبار و سفارش‌ها", "Products, stock and orders")}</small>
-              </span>
-              <em>←</em>
-            </Link>
-          </div>
-        )}
+        {panel === "account" && <AccountPanel onClose={onClose} onOpen={onOpen} onGo={onGo} />}
 
         {/* ---------- SUPPORT CHAT ---------- */}
         {panel === "support" && (
@@ -1083,11 +940,9 @@ function SidePanel({
               <input name="code" required placeholder={t("کد پیگیری", "Tracking code")} dir="ltr" />
             </label>
             <textarea name="text" rows={3} maxLength={600} placeholder={t("نظرتان درباره ارسال و بسته‌بندی", "How were shipping and packaging?")} />
-            <label className="switch">
+            <label className="rv-got">
               <input type="checkbox" name="received" />
-              <span className="track">
-                <em>{t("محصول به دستم رسید", "Package arrived")}</em>
-              </span>
+              <span><b>{t("محصول به دستم رسید", "Package arrived")}</b><small>{t("برای تأیید تحویل تیک بزنید", "Tick to confirm delivery")}</small></span>
             </label>
             <button className="buy">{t("ثبت نظر", "Submit")}</button>
           </form>

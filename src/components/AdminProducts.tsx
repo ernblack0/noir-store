@@ -1,10 +1,12 @@
 "use client";
 
+import { PHOTO_SLOTS } from "@/lib/constants";
+import { SmartPrice } from "./SmartPrice";
 import { useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { compressImage } from "@/lib/image";
 import { pick, toman } from "@/lib/format";
-import { COLORS, MAX_PRODUCT_IMAGES, SIZES } from "@/lib/constants";
+import { COLORS, colorDef, MAX_PRODUCT_IMAGES, SIZES } from "@/lib/constants";
 import type { CategoryDTO, ProductDTO } from "@/lib/types";
 import { Icon } from "./Icon";
 
@@ -23,31 +25,24 @@ interface FormState {
   infoEn: string;
   images: string[];
   inventory: InventoryDraft;
+  sku: string;
+  oldPrice: string;
+  reorder: string;
+  featured: boolean;
+  qty: string;
 }
 
+const newSku = () => `NR-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+const PALETTE = "0f172a 334155 64748b 94a3b8 cbd5e1 ffffff ef4444 f97316 f59e0b eab308 84cc16 22c55e 10b981 14b8a6 06b6d4 0ea5e9 3b82f6 6366f1 8b5cf6 a855f7 d946ef ec4899 f43f5e 7c2d12".split(" ").map((x) => `#${x}`);
+const DEFAULT_COLOR = "#477ef4";
+
 function emptyForm(kind: string): FormState {
-  const colors = COLORS.map((c) => c.id);
-  const inventory: InventoryDraft = {};
-  for (const c of colors) inventory[c] = { M: "8", L: "8", XL: "3" };
-  return {
-    id: null,
-    kind,
-    fa: "",
-    en: "",
-    brand: "NOIR",
-    price: "",
-    color: "sand",
-    colors,
-    infoFa: "",
-    infoEn: "",
-    images: [],
-    inventory,
-  };
+  return { id: null, kind, fa: "", en: "", brand: "NOIR", price: "", color: "", colors: [], infoFa: "", infoEn: "", images: [], inventory: {}, sku: newSku(), oldPrice: "", reorder: "5", featured: false, qty: "1" };
 }
 
 function formFromProduct(p: ProductDTO): FormState {
   const inventory: InventoryDraft = {};
-  for (const c of COLORS) {
+  for (const c of [...new Set([...COLORS.map((x) => x.id), ...p.colors])].map(colorDef)) {
     inventory[c.id] = {};
     for (const s of SIZES) inventory[c.id][s] = String(p.stock[c.id]?.[s] ?? 0);
   }
@@ -64,6 +59,11 @@ function formFromProduct(p: ProductDTO): FormState {
     infoEn: p.info.en,
     images: [...p.images],
     inventory,
+    sku: p.sku || newSku(),
+    oldPrice: p.oldPrice ? String(p.oldPrice) : "",
+    reorder: String(p.reorder ?? 5),
+    featured: !!p.featured,
+    qty: "1",
   };
 }
 
@@ -81,6 +81,9 @@ export function AdminProducts({
   notify: (message: string) => void;
 }) {
   const [form, setForm] = useState<FormState | null>(null);
+  const [custom, setCustom] = useState(DEFAULT_COLOR);
+  const [cname, setCname] = useState("");
+  const [url, setUrl] = useState("");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -157,18 +160,24 @@ export function AdminProducts({
     setError("");
     try {
       const inventory: Record<string, Record<string, number>> = {};
-      for (const c of form.colors) {
+      const colorKey = cname.trim() ? `${custom}~${cname.trim().replace(/[~\/|.$]/g, " ")}` : custom;
+      const colors = form.colors.length ? form.colors : custom !== DEFAULT_COLOR || cname.trim() ? [colorKey] : ["sand"];
+      for (const c of colors) {
         inventory[c] = {};
-        for (const s of SIZES) inventory[c][s] = Math.max(0, Math.trunc(Number(form.inventory[c]?.[s]) || 0));
+        for (const s of SIZES) inventory[c][s] = Math.max(0, Math.trunc(Number(form.inventory[c]?.[s] ?? form.qty) || 0));
       }
       const payload = {
         kind: form.kind,
-        name: { fa: form.fa.trim(), en: form.en.trim() },
+        name: { fa: form.fa.trim(), en: form.en.trim() || form.fa.trim() },
         info: { fa: form.infoFa.trim(), en: form.infoEn.trim() },
         brand: form.brand.trim() || "NOIR",
         price: Number(form.price),
-        color: form.color,
-        colors: form.colors,
+        color: colors.includes(form.color) ? form.color : colors[0],
+        colors,
+        sku: form.sku.trim(),
+        oldPrice: Number(form.oldPrice) || 0,
+        reorder: Number(form.reorder) || 0,
+        featured: form.featured,
         images: form.images,
         inventory,
       };
@@ -201,162 +210,140 @@ export function AdminProducts({
 
   /* ------------------------- PRODUCT FORM ------------------------- */
   if (form) {
+    const set = (patch: Partial<FormState>) => setForm({ ...form, ...patch });
+    const t = (fa: string, en: string) => (lang === 0 ? fa : en);
+    const field = (key: "fa" | "en" | "sku" | "brand" | "price" | "oldPrice" | "qty" | "reorder", label: string, placeholder = "", required = false, type = "text") => (
+      <label>
+        <span>{label} {required && <em>*</em>}</span>
+        <input type={type} min={type === "number" ? 0 : undefined} required={required} value={form[key]} placeholder={placeholder} onChange={(e) => set({ [key]: e.target.value })} />
+      </label>
+    );
+    const addUrl = () => {
+      const v = url.trim();
+      if (!/^(https:\/\/|\/img\/)/.test(v) || form.images.length >= MAX_PRODUCT_IMAGES || form.images.includes(v)) return;
+      set({ images: [...form.images, v] });
+      setUrl("");
+    };
+    const current = cname.trim() ? `${custom}~${cname.trim().replace(/[~\/|.$]/g, " ")}` : custom;
     return (
-      <form className="box adm-form" onSubmit={save}>
-        <div className="adm-form-head">
-          <h3>{form.id ? (lang === 0 ? "ویرایش محصول" : "Edit product") : lang === 0 ? "محصول جدید" : "New product"}</h3>
-          <button type="button" onClick={() => setForm(null)}>
-            <Icon n="close" />
-            {lang === 0 ? "بستن" : "Close"}
-          </button>
+      <form className="np" onSubmit={save}>
+        <div className="np-head">
+          <div>
+            <small>INVENTORY / NEW PRODUCT</small>
+            <h2>{form.id ? t("ویرایش محصول", "Edit product") : t("افزودن محصول جدید", "Add new product")}</h2>
+            <p>{t("کالا مستقیم در دیتابیس ثبت می‌شود و هم در فروشگاه و هم در انبار نمایش داده می‌شود.", "Saved to the database and shown in the shop and inventory.")}</p>
+          </div>
+          <button type="button" onClick={() => setForm(null)}>{t("بازگشت به انبار", "Back to inventory")} <Icon n="arrow" /></button>
         </div>
-
-        <h4>{lang === 0 ? "عکس‌های محصول" : "Product photos"}</h4>
-        <div className="adm-uploads">
-          {form.images.map((src, i) => (
-            <div className={`adm-upload-item ${i === 0 ? "is-cover" : ""}`} key={src}>
-              <img src={src} alt="" />
-              {i === 0 && <span className="adm-cover-tag">{lang === 0 ? "عکس اصلی" : "Cover"}</span>}
+        <div className="np-main">
+          <section>
+            <h3>{t("اطلاعات پایه محصول", "Basic information")}</h3>
+            <div className="np-grid">
+              <div className="wide">{field("fa", t("نام محصول", "Product name"), t("مثلاً هودی اورسایز", "Oversize hoodie"), true)}</div>
+              {field("sku", t("کد کالا / SKU", "SKU"), "NR-3012", true)}
+              {field("brand", t("برند", "Brand"), "NOIR")}
+              <label>
+                <span>{t("دسته‌بندی", "Category")}</span>
+                <select value={form.kind} onChange={(e) => set({ kind: e.target.value })}>
+                  {categories.map((c) => <option key={c.key} value={c.key}>{pick(c.name, lang)}</option>)}
+                </select>
+              </label>
+              {field("price", t("قیمت فروش (تومان)", "Price (Toman)"), "3900000", true, "number")}
+              {field("oldPrice", t("قیمت قبل از تخفیف (اختیاری)", "Price before discount"), t("برای نمایش درصد تخفیف", "Optional"), false, "number")}
+              {field("qty", t("موجودی هر سایز", "Stock per size"), "1", false, "number")}
+              {field("reorder", t("نقطه سفارش مجدد", "Reorder point"), "5", false, "number")}
+              {field("en", t("نام انگلیسی (اختیاری)", "English name"), "Oversize Hoodie")}
+            </div>
+            <h4>{t("تصاویر محصول", "Product images")} <small>({form.images.length} / {MAX_PRODUCT_IMAGES})</small></h4>
+            <p>ترتیب آپلود: ۱) جلو (ویترین، کارت و پرو آنلاین) ۲) پشت ۳) پهلو ۴ به بعد) جزئیات. با ★ هر عکس را کاور کنید.</p>
+            <div className="np-images">
+              {form.images.map((src, i) => (
+                <figure key={src}>
+                  <img src={src} alt="" />
+                  <figcaption>{i + 1} · {PHOTO_SLOTS[Math.min(i, 3)]}</figcaption>
+                  <button type="button" aria-label="cover" aria-pressed={i === 0} onClick={() => set({ images: [src, ...form.images.filter((x) => x !== src)] })}>★</button>
+                  <button type="button" aria-label="delete" onClick={() => set({ images: form.images.filter((x) => x !== src) })}><Icon n="trash" /></button>
+                </figure>
+              ))}
+              {form.images.length < MAX_PRODUCT_IMAGES && (
+                <label className="np-add">
+                  {uploading ? <span className="spinner" /> : <Icon n="plus" />}
+                  {t("افزودن تصویر", "Add image")}
+                  <input ref={fileRef} hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading} onChange={(e) => handleFiles(e.target.files)} />
+                </label>
+              )}
+            </div>
+            <div className="np-row">
+              <input dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://... / img/products/a.jpg" />
+              <button type="button" onClick={addUrl}>{t("افزودن آدرس", "Add URL")}</button>
+            </div>
+            <label className="np-check"><input type="checkbox" checked={form.featured} onChange={(e) => set({ featured: e.target.checked })} />{t("نمایش به‌عنوان پیشنهاد ویژه", "Show as featured")}</label>
+            <label><span>{t("توضیحات محصول", "Description")}</span><textarea rows={5} maxLength={600} value={form.infoFa} onChange={(e) => set({ infoFa: e.target.value })} placeholder={t("توضیحات و ویژگی‌های کلیدی...", "Key features...")} /></label>
+          </section>
+          <SmartPrice name={form.fa} onApply={(p) => set({ price: String(p) })} />
+          <section>
+            <h3>{t("رنگ محصول", "Product color")}</h3>
+            <p>{t("رنگ با پالت یا مقدار RGB انتخاب می‌شود.", "Pick from the palette or set RGB.")}</p>
+            <div className="np-color">
               <div>
-                {i > 0 && (
-                  <button type="button" aria-label="make cover" onClick={() => setForm({ ...form, images: [src, ...form.images.filter((x) => x !== src)] })}>
-                    ★
-                  </button>
-                )}
-                <button type="button" aria-label="delete image" onClick={() => setForm({ ...form, images: form.images.filter((x) => x !== src) })}>
-                  <Icon n="trash" />
-                </button>
+                <div className="np-swatch" style={{ background: custom }}>PREVIEW</div>
+                <b>{cname || t("بدون نام", "Unnamed")}</b>
+                <small dir="ltr">{custom.toUpperCase()}</small>
+              </div>
+              <div>
+                <div className="np-row between"><span>🎨 {t("پالت رنگ", "Palette")}</span><input type="color" value={custom} onChange={(e) => setCustom(e.target.value)} /></div>
+                <div className="np-palette">
+                  {PALETTE.map((hex) => <button type="button" key={hex} aria-label={hex} aria-pressed={hex === custom} style={{ background: hex }} onClick={() => setCustom(hex)} />)}
+                </div>
+                {["R", "G", "B"].map((n, i) => {
+                  const at = 1 + i * 2;
+                  const val = parseInt(custom.slice(at, at + 2), 16);
+                  const change = (v: string) => setCustom(custom.slice(0, at) + Math.max(0, Math.min(255, Math.trunc(Number(v) || 0))).toString(16).padStart(2, "0") + custom.slice(at + 2));
+                  return (
+                    <div className="np-rgb" key={n}>
+                      <b className={n}>{n}</b>
+                      <input type="range" aria-label={n} min={0} max={255} value={val} onChange={(e) => change(e.target.value)} />
+                      <input type="number" aria-label={n} min={0} max={255} value={val} onChange={(e) => change(e.target.value)} />
+                    </div>
+                  );
+                })}
+                <label><span>{t("نام رنگ", "Color name")}</span><input maxLength={30} value={cname} onChange={(e) => setCname(e.target.value)} placeholder={t("مثلاً آبی اقیانوسی", "Ocean blue")} /></label>
+                <div className="np-row between">
+                  <button type="button" onClick={() => { setCustom(DEFAULT_COLOR); setCname(""); }}>↺ {t("بازنشانی", "Reset")}</button>
+                  <button type="button" className="buy" onClick={() => !form.colors.includes(current) && set({ colors: [...form.colors.filter((c) => c.startsWith("#")), current], color: form.color.startsWith("#") ? form.color : current })}>+ {t("افزودن این رنگ به محصول", "Add this color")}</button>
+                </div>
               </div>
             </div>
-          ))}
-          {form.images.length < MAX_PRODUCT_IMAGES && (
-            <label className="upload adm-upload-add">
-              {uploading ? <span className="spinner" /> : <Icon n="plus" />}
-              <span>
-                {uploading
-                  ? lang === 0
-                    ? "در حال آپلود…"
-                    : "Uploading…"
-                  : lang === 0
-                    ? "افزودن عکس"
-                    : "Add photo"}
-              </span>
-              <small>{lang === 0 ? "JPG / PNG / WebP — خودکار بهینه می‌شود" : "JPG / PNG / WebP — optimized automatically"}</small>
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(e) => handleFiles(e.target.files)} />
-            </label>
-          )}
-        </div>
-        <small>{lang === 0 ? "عکس اول به‌عنوان عکس اصلی کارت محصول نمایش داده می‌شود. با ★ هر عکسی را اصلی کنید." : "The first photo is the cover. Press ★ to make another photo the cover."}</small>
-
-        <div className="adm-row">
-          <label>
-            {lang === 0 ? "نام فارسی" : "Persian name"}
-            <input required maxLength={140} value={form.fa} onChange={(e) => setForm({ ...form, fa: e.target.value })} placeholder="مثلاً بامبر چرم" />
-          </label>
-          <label>
-            {lang === 0 ? "نام انگلیسی" : "English name"}
-            <input required maxLength={140} value={form.en} onChange={(e) => setForm({ ...form, en: e.target.value })} dir="ltr" placeholder="Leather Bomber" />
-          </label>
-        </div>
-
-        <div className="adm-row three">
-          <label>
-            {lang === 0 ? "دسته‌بندی" : "Category"}
-            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-              {categories.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {pick(c.name, lang)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {lang === 0 ? "برند" : "Brand"}
-            <input required maxLength={60} value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} />
-          </label>
-          <label>
-            {lang === 0 ? "قیمت (تومان)" : "Price (Toman)"}
-            <input
-              required
-              dir="ltr"
-              type="number"
-              min={1000}
-              step={1000}
-              value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
-              placeholder="3900000"
-            />
-          </label>
-        </div>
-
-        <div className="adm-row">
-          <label>
-            {lang === 0 ? "توضیح فارسی" : "Persian details"}
-            <textarea rows={2} maxLength={600} value={form.infoFa} onChange={(e) => setForm({ ...form, infoFa: e.target.value })} placeholder="جنس، دوخت، فیت" />
-          </label>
-          <label>
-            {lang === 0 ? "توضیح انگلیسی" : "English details"}
-            <textarea rows={2} maxLength={600} value={form.infoEn} onChange={(e) => setForm({ ...form, infoEn: e.target.value })} dir="ltr" placeholder="Fabric, fit, details" />
-          </label>
-        </div>
-
-        <h4>{lang === 0 ? "رنگ‌ها و موجودی" : "Colors & stock"}</h4>
-        <div className="adm-colors">
-          {COLORS.map((c) => {
-            const active = form.colors.includes(c.id);
-            return (
-              <div className={`adm-color ${active ? "is-active" : ""}`} key={c.id}>
-                <label className="adm-color-toggle">
-                  <input type="checkbox" checked={active} onChange={() => toggleColor(c.id)} />
-                  <i style={{ background: c.hex }} />
-                  <b>{pick(c.name, lang)}</b>
-                </label>
-                <label className="adm-color-main" title={lang === 0 ? "رنگ اصلی" : "Main color"}>
-                  <input type="radio" name="mainColor" checked={form.color === c.id} disabled={!active} onChange={() => setForm({ ...form, color: c.id })} />
-                  {lang === 0 ? "اصلی" : "Main"}
-                </label>
-                {active && (
-                  <div className="adm-stock-row">
-                    {SIZES.map((s) => (
-                      <label key={s}>
-                        {s}
-                        <input
-                          type="number"
-                          min={0}
-                          max={9999}
-                          dir="ltr"
-                          value={form.inventory[c.id]?.[s] ?? "0"}
-                          onChange={(e) =>
-                            setForm({
-                              ...form,
-                              inventory: {
-                                ...form.inventory,
-                                [c.id]: { ...(form.inventory[c.id] || {}), [s]: e.target.value },
-                              },
-                            })
-                          }
-                        />
-                      </label>
-                    ))}
-                  </div>
-                )}
+            <p>فقط رنگ‌هایی که خودتان اضافه کنید به مشتری نشان داده می‌شوند.</p>
+            {form.colors.map((id) => (
+              <div className="np-stock" key={id}>
+                <i style={{ background: colorDef(id).hex }} />
+                <b>{pick(colorDef(id).name, lang)}</b>
+                {SIZES.map((s) => (
+                  <label key={s}>{s}
+                    <input type="number" min={0} value={form.inventory[id]?.[s] ?? form.qty} onChange={(e) => set({ inventory: { ...form.inventory, [id]: { ...form.inventory[id], [s]: e.target.value } } })} />
+                  </label>
+                ))}
+                <button type="button" aria-label="remove" onClick={() => set({ colors: form.colors.filter((c) => c !== id) })}><Icon n="trash" /></button>
               </div>
-            );
-          })}
+            ))}
+          </section>
         </div>
-
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="adm-form-actions">
-          <button className="buy" disabled={busy || uploading}>
-            {busy ? (lang === 0 ? "در حال ذخیره…" : "Saving…") : lang === 0 ? "ذخیره محصول" : "Save product"}
-          </button>
-          <button type="button" onClick={() => setForm(null)}>
-            {lang === 0 ? "انصراف" : "Cancel"}
-          </button>
+        <div className="np-side">
+          <section>
+            <h3>{t("پیش‌نمایش", "Preview")}</h3>
+            <div className="np-card">
+              <div>{form.images[0] ? <img src={form.images[0]} alt="" /> : <Icon n="box" />}<small>NEW ITEM</small></div>
+              <em>{pick(categories.find((c) => c.key === form.kind)?.name, lang)}</em>
+              <b>{form.fa || t("نام محصول", "Product name")}</b>
+              <small>{form.brand}</small>
+              <strong>{toman(Number(form.price) || 0, lang)}</strong>
+              <i style={{ background: custom }} />
+            </div>
+          </section>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button className="buy" disabled={busy || uploading}>{busy ? t("در حال ذخیره…", "Saving…") : t("ثبت محصول در دیتابیس", "Save product")}</button>
+          <button type="button" onClick={() => setForm(null)}>{t("انصراف", "Cancel")}</button>
         </div>
       </form>
     );
@@ -395,7 +382,7 @@ export function AdminProducts({
                 <small>
                   {pick(categories.find((c) => c.key === p.kind)?.name, lang) || p.kind} · {p.brand} · {toman(p.price, lang)}
                 </small>
-                <small className={stockSum === 0 ? "warn" : ""}>
+                <small className={stockSum <= (p.reorder ?? 5) ? "warn" : ""}>
                   {lang === 0 ? "موجودی کل:" : "Total stock:"} {stockSum} · {p.colors.length} {lang === 0 ? "رنگ" : "colors"} · {p.images.length} {lang === 0 ? "عکس" : "photos"}
                 </small>
               </span>

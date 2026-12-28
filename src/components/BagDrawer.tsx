@@ -1,19 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useShop } from "./ShopProvider";
 import { Icon } from "./Icon";
 import { api } from "@/lib/client";
 import { pick, toman } from "@/lib/format";
-import { COLORS, ORDER_STATUS } from "@/lib/constants";
+import { COLORS, colorDef, ORDER_STATUS } from "@/lib/constants";
 
 export function colorHex(id: string): string {
-  return COLORS.find((c) => c.id === id)?.hex || "#C9AD87";
+  return colorDef(id)?.hex || "#C9AD87";
 }
 
 export function colorName(id: string, lang: 0 | 1): string {
-  const c = COLORS.find((x) => x.id === id);
+  if (!id.startsWith("#")) return "";
+  const c = colorDef(id);
   return c ? pick(c.name, lang) : id;
 }
 
@@ -30,6 +31,24 @@ export function BagDrawer({ open, onClose, onNeedAccount }: { open: boolean; onC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState<{ code: string; total: number } | null>(null);
+
+  // Fill the form from the address saved on the account page (only while the form is still empty).
+  const saved = user?.address;
+  useEffect(() => {
+    if (!saved) return;
+    setForm((f) =>
+      f.fullName || f.phone || f.city || f.address || f.postalCode
+        ? f
+        : {
+            ...f,
+            fullName: saved.fullName ?? "",
+            phone: saved.phone ?? "",
+            city: saved.city ?? "",
+            address: saved.address ?? "",
+            postalCode: saved.postalCode ?? "",
+          }
+    );
+  }, [saved]);
 
   if (!open) return null;
 
@@ -117,7 +136,7 @@ export function BagDrawer({ open, onClose, onNeedAccount }: { open: boolean; onC
                   <div className="bag-meta">
                     <b>{pick(product.name, lang)}</b>
                     <small>
-                      {colorName(item.color, lang)} · {t("سایز", "Size")} {item.size}
+                      {item.color.startsWith("#") && `${colorName(item.color, lang)} · `}{t("سایز", "Size")} {item.size}
                     </small>
                     <div className="bag-price">
                       <span>{toman(product.price * item.qty, lang)}</span>

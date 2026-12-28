@@ -5,6 +5,31 @@ import { getDb } from "./mongo";
 import { SESSION_COOKIE, SESSION_DAYS } from "./constants";
 import type { SessionUser } from "./types";
 
+/** Public, safe shape of a user document (never includes the password hash). */
+export function toSessionUser(u: Record<string, unknown>): SessionUser {
+  const a = u.address && typeof u.address === "object" ? (u.address as Record<string, unknown>) : null;
+  return {
+    id: String(u._id),
+    email: String(u.email),
+    name: String(u.name || ""),
+    role: u.role === "admin" ? "admin" : "customer",
+    ...(u.username ? { username: String(u.username) } : {}),
+    ...(u.createdAt instanceof Date ? { createdAt: u.createdAt.toISOString() } : {}),
+    hasPassword: Boolean(u.passwordHash),
+    ...(a
+      ? {
+          address: {
+            fullName: String(a.fullName || ""),
+            phone: String(a.phone || ""),
+            city: String(a.city || ""),
+            address: String(a.address || ""),
+            postalCode: String(a.postalCode || ""),
+          },
+        }
+      : {}),
+  };
+}
+
 function secret(): string {
   const s = process.env.AUTH_SECRET;
   if (!s || s.length < 16) {
@@ -70,12 +95,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     const db = await getDb();
     const user = await db.collection("users").findOne({ _id: new ObjectId(uid) });
     if (!user) return null;
-    return {
-      id: String(user._id),
-      email: String(user.email),
-      name: String(user.name || ""),
-      role: user.role === "admin" ? "admin" : "customer",
-    };
+    return toSessionUser(user);
   } catch {
     return null;
   }

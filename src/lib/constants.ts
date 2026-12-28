@@ -60,7 +60,24 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 };
 
 export const LOW_STOCK_THRESHOLD = 3;
-export const MAX_PRODUCT_IMAGES = 6;
+export const MAX_PRODUCT_IMAGES = 8;
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 export const SESSION_COOKIE = "noir_session";
 export const SESSION_DAYS = 30;
+
+const NAMED = "ffffff:سفید:White,111111:مشکی:Black,808080:خاکستری:Grey,c62828:قرمز:Red,6d1f2c:زرشکی:Burgundy,e8739a:صورتی:Pink,ef7d22:نارنجی:Orange,f2c230:زرد:Yellow,2e8b57:سبز:Green,5c6041:زیتونی:Olive,1f3a66:سرمه‌ای:Navy,3f7fe0:آبی:Blue,7ec8e3:آبی روشن:Sky,7b4bb3:بنفش:Purple,6b4226:قهوه‌ای:Brown,c9ad87:شنی:Sand,f1e9da:کرم:Cream".split(",").map((x) => x.split(":"));
+const rgb = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+export function colorDef(id: string): ColorDef {
+  const [code, label] = id.split("~");
+  if (label) return { id, hex: code, name: { fa: label, en: label } };
+  const preset = COLORS.find((c) => c.id === id);
+  if (preset || !/^#[0-9a-f]{6}$/.test(id)) return preset || COLORS[3];
+  const v = rgb(id.slice(1));
+  const dist = (h: string) => rgb(h).reduce((s, n, i) => s + (n - v[i]) ** 2, 0);
+  const [, fa, en] = NAMED.reduce((a, b) => (dist(b[0]) < dist(a[0]) ? b : a));
+  return { id, hex: id, name: { fa, en } };
+}
+export const PHOTO_SLOTS = ["جلو (کاور)", "پشت", "پهلو", "جزئیات"];
+
+
+export const manualColors = (colors: string[]) => colors.filter((c) => c.startsWith("#"));

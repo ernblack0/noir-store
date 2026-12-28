@@ -1,6 +1,6 @@
 import { ObjectId, type WithId, type Document } from "mongodb";
 import { getDb, ensureIndexes } from "./mongo";
-import { COLORS, SIZES, DEFAULT_CATEGORIES, DEFAULT_SETTINGS, LOW_STOCK_THRESHOLD } from "./constants";
+import { COLORS, colorDef, SIZES, DEFAULT_CATEGORIES, DEFAULT_SETTINGS, LOW_STOCK_THRESHOLD } from "./constants";
 import type {
   AdminOverview,
   CategoryDTO,
@@ -43,7 +43,7 @@ export function clearDataCache(): void {
 export const COLOR_IDS = COLORS.map((c) => c.id);
 
 export function isColor(id: string): boolean {
-  return COLOR_IDS.includes(id);
+  return COLOR_IDS.includes(id) || /^#[0-9a-f]{6}(~[^~\/|.$]{1,30})?$/.test(id);
 }
 
 export function isSize(size: string): boolean {
@@ -67,7 +67,8 @@ function emptyStock(): Record<string, Record<string, number>> {
 export function mapProduct(doc: WithId<Document> | Document, inventory: { color: string; size: string; qty: number }[]): ProductDTO {
   const stock = emptyStock();
   for (const row of inventory) {
-    if (stock[row.color] && typeof stock[row.color][row.size] === "number") {
+    stock[row.color] ??= { M: 0, L: 0, XL: 0 };
+    if (typeof stock[row.color][row.size] === "number") {
       stock[row.color][row.size] = row.qty;
     }
   }
@@ -77,6 +78,10 @@ export function mapProduct(doc: WithId<Document> | Document, inventory: { color:
     kind: String(doc.kind),
     name: toLocalized(doc.name),
     price: Number(doc.price) || 0,
+    sku: String(doc.sku || ""),
+    oldPrice: Number(doc.oldPrice) || 0,
+    reorder: Number(doc.reorder ?? 5),
+    featured: Boolean(doc.featured),
     color: String(doc.color || "sand"),
     colors: Array.isArray(doc.colors) ? doc.colors.map(String) : [],
     brand: String(doc.brand || "NOIR"),
@@ -196,7 +201,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   const db = await getDb();
   const [products, ordersRaw, ticketsRaw, commentsRaw, reviewsRaw, usersRaw, categories, settings] = await Promise.all([
     getProducts(),
-    db.collection("orders").find({}).sort({ date: -1 }).limit(100).toArray(),
+    db.collection("orders").find({}).sort({ date: -1 }).limit(1000).toArray(),
     db.collection("tickets").find({}).sort({ date: -1 }).limit(100).toArray(),
     db.collection("comments").find({}).sort({ date: -1 }).limit(100).toArray(),
     db.collection("delivery_reviews").find({}).sort({ date: -1 }).limit(100).toArray(),
@@ -294,5 +299,5 @@ export async function getAdminOverview(): Promise<AdminOverview> {
 }
 
 export function findColor(id: string): ColorDef | undefined {
-  return COLORS.find((c) => c.id === id);
+  return colorDef(id);
 }

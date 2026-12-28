@@ -33,3 +33,8 @@ export function formatDate(iso: string, lang: Lang): string {
 export function cartCount(items: { qty: number }[]): number {
   return items.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
 }
+
+/** Converts Persian/Arabic-Indic digits to ASCII so phone numbers and codes validate. */
+export function normalizeDigits(input: string): string {
+  return input.replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}

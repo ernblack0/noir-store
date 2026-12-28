@@ -38,6 +38,10 @@ interface ShopContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name?: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Re-reads the signed-in user from the server (e.g. after a password reset). */
+  refreshUser: () => Promise<void>;
+  /** Replaces the user in memory with a fresh copy returned by the server. */
+  updateUser: (u: SessionUser) => void;
   products: ProductDTO[];
   categories: CategoryDTO[];
   settings: SiteSettings;
@@ -324,6 +328,14 @@ export function ShopProvider({
     setFavorites(readLS<string[]>(LS_FAV, []));
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    const { user: me } = await api<{ user: SessionUser | null }>("/api/auth/me");
+    if (me) await adoptUser(me);
+    else setUser(null);
+  }, [adoptUser]);
+
+  const updateUser = useCallback((u: SessionUser) => setUser(u), []);
+
   const value = useMemo<ShopContextValue>(
     () => ({
       lang,
@@ -337,6 +349,8 @@ export function ShopProvider({
       login,
       register,
       logout,
+      refreshUser,
+      updateUser,
       products,
       categories,
       settings,
@@ -363,6 +377,8 @@ export function ShopProvider({
       login,
       register,
       logout,
+      refreshUser,
+      updateUser,
       products,
       categories,
       settings,

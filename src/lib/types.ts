@@ -23,6 +23,10 @@ export interface ProductDTO {
   kind: string;
   name: Localized;
   price: number;
+  sku?: string;
+  oldPrice?: number;
+  reorder?: number;
+  featured?: boolean;
   color: string;
   colors: string[];
   brand: string;
@@ -58,6 +62,12 @@ export interface SessionUser {
   email: string;
   name: string;
   role: "admin" | "customer";
+  username?: string;
+  createdAt?: string;
+  /** false for accounts created with Google only (no password set yet) */
+  hasPassword?: boolean;
+  /** default delivery address saved from the account page */
+  address?: Partial<Address>;
 }
 
 export interface CartItem {

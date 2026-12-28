@@ -6,7 +6,7 @@ const localized = z.object({
   en: z.string().trim().min(1, "نام انگلیسی را وارد کنید.").max(140),
 });
 
-const colorIds = COLORS.map((c) => c.id) as [string, ...string[]];
+const colorRe = new RegExp(`^(${COLORS.map((c) => c.id).join("|")}|#[0-9a-f]{6}(~[^~/|.$]{1,30})?)$`);
 
 export const productInputSchema = z
   .object({
@@ -18,10 +18,13 @@ export const productInputSchema = z
     }),
     brand: z.string().trim().min(1, "نام برند را وارد کنید.").max(60),
     price: z.coerce.number().int().min(1000, "قیمت را درست وارد کنید.").max(50_000_000_000),
-    color: z.enum(colorIds),
-    colors: z.array(z.enum(colorIds)).min(1, "حداقل یک رنگ انتخاب کنید."),
-    images: z.array(z.string().max(300)).max(6).default([]),
+    color: z.string().regex(colorRe),
+    colors: z.array(z.string().regex(colorRe)).min(1, "حداقل یک رنگ انتخاب کنید."),
+    images: z.array(z.string().max(300)).max(8).default([]),
     inventory: z.record(z.string(), z.record(z.string(), z.coerce.number().int().min(0).max(9999))).default({}),
+    sku: z.string().trim().max(40).default(""),
+    oldPrice: z.coerce.number().int().min(0).default(0),
+    reorder: z.coerce.number().int().min(0).max(9999).default(5),
     featured: z.boolean().optional().default(false),
   })
   .superRefine((value, ctx) => {
@@ -29,7 +32,7 @@ export const productInputSchema = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["color"], message: "رنگ اصلی باید یکی از رنگ‌های انتخاب‌شده باشد." });
     }
     for (const image of value.images) {
-      if (!/^\/api\/media\/[a-f0-9]{24}$/.test(image)) {
+      if (!/^(\/api\/media\/[a-f0-9]{24}$|\/img\/|https:\/\/)/.test(image)) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["images"], message: "آدرس عکس نامعتبر است." });
       }
     }

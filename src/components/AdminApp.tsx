@@ -1,14 +1,16 @@
 "use client";
 
+import { PasswordInput } from "./PasswordInput";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useShop } from "./ShopProvider";
 import { Icon } from "./Icon";
+import { AdminCharts } from "./AdminCharts";
 import { AdminProducts } from "./AdminProducts";
 import { AdminCategories, AdminSiteSettings } from "./AdminSettings";
 import { api } from "@/lib/client";
 import { formatDate, pick, toman } from "@/lib/format";
-import { COLORS, ORDER_STATUS, SIZES } from "@/lib/constants";
+import { COLORS, colorDef, ORDER_STATUS, SIZES } from "@/lib/constants";
 import type { AdminOverview } from "@/lib/types";
 
 type Tab = "home" | "products" | "orders" | "customers" | "support" | "reviews" | "categories" | "settings";
@@ -117,11 +119,11 @@ export default function AdminApp() {
             </span>
             <div className="nk-side-actions">
               <Link href="/" title={t("مشاهده سایت", "View site")}>
-                <Icon n="bag" />
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6" /></svg>
                 <span>{t("مشاهده سایت", "View site")}</span>
               </Link>
               <button type="button" onClick={signOut} title={t("خروج", "Sign out")}>
-                <Icon n="close" />
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" /></svg>
                 <span>{t("خروج از پنل", "Sign out")}</span>
               </button>
             </div>
@@ -143,10 +145,10 @@ export default function AdminApp() {
                 <Icon n={theme === "dark" ? "sun" : "moon"} />
               </button>
               <Link href="/" aria-label={t("مشاهده سایت", "View site")} title={t("مشاهده سایت", "View site")}>
-                <Icon n="bag" />
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6" /></svg>
               </Link>
               <button type="button" onClick={signOut} aria-label={t("خروج", "Sign out")} title={t("خروج", "Sign out")}>
-                <Icon n="close" />
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" /></svg>
               </button>
             </div>
           </div>
@@ -187,7 +189,12 @@ export default function AdminApp() {
 
           {data && (
             <section className="adm-content" aria-label={lang === 0 ? tabDef.fa : tabDef.en}>
-              {tab === "home" && <AdminDashboard data={data} onGo={setTab} />}
+              {tab === "home" && (
+                <>
+                  <AdminDashboard data={data} onGo={setTab} />
+                  <AdminCharts orders={data.orders} lang={lang} />
+                </>
+              )}
 
               {tab === "products" && (
                 <AdminProducts products={data.products} categories={data.categories} lang={lang} onChanged={load} notify={toast} />
@@ -217,7 +224,6 @@ export default function AdminApp() {
 /* ============================== LOGIN ============================== */
 function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onLogout: () => Promise<void> }) {
   const { lang, t, login, logout, toast, theme, toggleTheme, setLang } = useShop();
-  const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -226,23 +232,18 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email") || "");
     const password = String(form.get("password") || "");
-    const adminCode = String(form.get("adminCode") || "");
     setBusy(true);
     setError("");
     try {
-      if (mode === "login") {
-        const me = await api<{ role: string }>("/api/auth/login", { method: "POST", body: { email, password } });
-        if (me.role !== "admin") {
-          await logout();
-          throw new Error(lang === 0 ? "این حساب دسترسی مدیر ندارد." : "This account is not an admin.");
-        }
-        await login(email, password);
-      } else {
-        await api("/api/auth/register", { method: "POST", body: { email, password, adminCode } });
-        const me = await api<{ role: string }>("/api/auth/login", { method: "POST", body: { email, password } });
-        if (me.role !== "admin") throw new Error(lang === 0 ? "کد دسترسی مدیر معتبر نیست." : "Admin access code is not valid.");
-        await login(email, password);
+      const me = await api<{ role: string }>("/api/auth/login", {
+        method: "POST",
+        body: { email, password },
+      });
+      if (me.role !== "admin") {
+        await logout();
+        throw new Error(lang === 0 ? "این حساب دسترسی مدیر ندارد." : "This account is not an admin.");
       }
+      await login(email, password);
       toast(lang === 0 ? "به پنل مدیریت خوش آمدید." : "Welcome to the admin panel.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا");
@@ -286,7 +287,7 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
               <Icon n={theme === "dark" ? "sun" : "moon"} />
             </button>
             <Link href="/" aria-label={t("مشاهده سایت", "View site")} title={t("مشاهده سایت", "View site")}>
-              <Icon n="bag" />
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6" /></svg>
             </Link>
           </div>
 
@@ -294,11 +295,9 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
             <i className="badge">
               <Icon n="lock" />
             </i>
-            <h2>{mode === "login" ? t("ورود مدیر", "Admin sign in") : t("ساخت مدیر جدید", "New admin")}</h2>
+            <h2>{t("ورود مدیر", "Admin sign in")}</h2>
             <p>
-              {mode === "login"
-                ? t("ایمیل و رمز مدیر را وارد کن تا وارد پنل شوی.", "Enter the admin email and password to open the panel.")
-                : t("ایمیل، رمز و کد دسترسی مدیر را وارد کن.", "Enter an email, a password and the admin setup code.")}
+              {t("ایمیل و رمز مدیر را وارد کن تا وارد پنل شوی.", "Enter the admin email and password to open the panel.")}
             </p>
           </div>
 
@@ -311,15 +310,6 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
             </div>
           )}
 
-          <div className="segment">
-            <button type="button" aria-pressed={mode === "login"} onClick={() => setMode("login")}>
-              {t("ورود", "Sign in")}
-            </button>
-            <button type="button" aria-pressed={mode === "register"} onClick={() => setMode("register")}>
-              {t("ساخت مدیر جدید", "New admin")}
-            </button>
-          </div>
-
           <form onSubmit={submit}>
             <label className="field">
               <Icon n="user" />
@@ -327,46 +317,27 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
             </label>
             <label className="field">
               <Icon n="lock" />
-              <input
+              <PasswordInput
                 name="password"
-                type="password"
                 required
                 minLength={8}
                 placeholder={t("رمز عبور", "Password")}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                autoComplete="current-password"
               />
             </label>
-            {mode === "register" && (
-              <label className="field">
-                <Icon n="spark" />
-                <input name="adminCode" type="password" required placeholder={t("کد دسترسی مدیر (ADMIN_SETUP_CODE)", "Admin setup code")} />
-              </label>
-            )}
             {error && (
               <p className="form-error" role="alert">
                 {error}
               </p>
             )}
             <button className="buy" disabled={busy}>
-              {busy
-                ? t("لطفاً صبر کنید…", "Please wait…")
-                : mode === "login"
-                  ? t("ورود به پنل", "Sign in")
-                  : t("ساخت حساب مدیر", "Create admin account")}
+              {busy ? t("لطفاً صبر کنید…", "Please wait…") : t("ورود به پنل", "Sign in")}
             </button>
-            {mode === "register" && (
-              <small>
-                {t(
-                  "برای ساخت مدیر جدید، کد ADMIN_SETUP_CODE که در فایل .env.local گذاشته شده را وارد کن.",
-                  "To create an admin, enter the ADMIN_SETUP_CODE from your .env.local file."
-                )}
-              </small>
-            )}
           </form>
 
           <p className="nk-login-foot">
-            {t("اگر رمز را فراموش کردی، در پوشه پروژه دستور", "Forgot the password? In the project folder run")}{" "}
-            <code dir="ltr">npm run admin</code>
+            {t("دسترسی پنل فقط برای ایمیل مدیر مجاز است:", "Panel access is restricted to the configured admin email:")}{" "}
+            <code dir="ltr">ADMIN_EMAIL</code>
           </p>
         </section>
       </div>
@@ -437,7 +408,7 @@ function AdminDashboard({ data, onGo }: { data: AdminOverview; onGo: (t: Tab) =>
               <small>
                 {p.colors
                   .map((c) => {
-                    const color = COLORS.find((x) => x.id === c);
+                    const color = colorDef(c);
                     const low = SIZES.filter((s) => (p.stock[c]?.[s] ?? 0) <= 3).map((s) => `${s}:${p.stock[c][s]}`);
                     return low.length ? `${color ? pick(color.name, lang) : c} (${low.join(" ")})` : "";
                   })
@@ -521,7 +492,7 @@ function AdminOrders({ data, reload, notify }: { data: AdminOverview; reload: ()
           </div>
           <ul className="adm-order-items">
             {o.items.map((it, i) => {
-              const color = COLORS.find((c) => c.id === it.color);
+              const color = colorDef(it.color);
               return (
                 <li key={i}>
                   <span>

@@ -1,0 +1,4 @@
+NOIR - پنل ورود و حساب کاربری (نسخه جدید)
+فایل‌های جدید: src/components/AuthFlow.tsx, AccountDashboard.tsx, src/app/noir-account.css
+API جدید: /api/account/profile (PATCH), /api/account/password (POST)
+نصب: npm install  ->  npm run dev

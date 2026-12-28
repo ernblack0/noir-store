@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { StockCard } from "./StockCard";
+import { manualColors } from "@/lib/constants";
+import { PHOTO_SLOTS } from "@/lib/constants";
+import { PhotoNav } from "./PhotoNav";
+import { TryOn } from "./TryOn";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useShop } from "./ShopProvider";
 import { Icon } from "./Icon";
 import { BagDrawer, colorName } from "./BagDrawer";
 import { api } from "@/lib/client";
 import { formatDate, pick, toman } from "@/lib/format";
-import { COLORS, SIZES } from "@/lib/constants";
+import { COLORS, colorDef, SIZES } from "@/lib/constants";
 import type { ProductComment, ProductDTO } from "@/lib/types";
 
 export default function ProductView({ initialProduct, initialComments }: { initialProduct: ProductDTO; initialComments: ProductComment[] }) {
@@ -15,9 +20,9 @@ export default function ProductView({ initialProduct, initialComments }: { initi
   const { lang, t, products, categories, settings, favorites, toggleFavorite, addToCart, stockOf, theme, toggleTheme, setLang, refreshProducts } = shop;
   const live = products.find((p) => p.id === initialProduct.id) || initialProduct;
   const [comments, setComments] = useState<ProductComment[]>(initialComments);
-  const [color, setColor] = useState<string>(live.colors.includes(live.color) ? live.color : live.colors[0] || "sand");
+  const [color, setColor] = useState<string>(manualColors(live.colors)[0] ?? (live.colors.includes(live.color) ? live.color : live.colors[0] || "sand"));
   const [size, setSize] = useState<string>("L");
-  const [tilt, setTilt] = useState(0);
+  const startX = useRef(0);
   const [stars, setStars] = useState(5);
   const [reviewMsg, setReviewMsg] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
@@ -32,6 +37,10 @@ export default function ProductView({ initialProduct, initialComments }: { initi
   const images = live.images.length ? live.images : live.image ? [live.image] : [];
   const image = images[Math.min(imgIndex, Math.max(0, images.length - 1))];
   const categoryName = pick(categories.find((c) => c.key === live.kind)?.name, lang);
+
+  useEffect(() => {
+    live.images.forEach((src) => { new Image().src = src; });
+  }, [live.images]);
 
   const submitReview = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -79,17 +88,20 @@ export default function ProductView({ initialProduct, initialComments }: { initi
 
         <div
           className="shot"
-          onPointerMove={(e) => {
-            if (e.buttons) setTilt((v) => v + e.movementX);
+          onPointerDown={(e) => { startX.current = e.clientX; }}
+          onPointerUp={(e) => {
+            const d = e.clientX - startX.current;
+            if (Math.abs(d) > 40 && images.length > 1) setImgIndex((i) => (i + (d < 0 ? 1 : images.length - 1)) % images.length);
           }}
-          style={image ? undefined : { background: `linear-gradient(160deg, ${COLORS.find((c) => c.id === color)?.hex || "#C9AD87"}, #39251D)` }}
+          style={image ? undefined : { background: `linear-gradient(160deg, ${colorDef(color)?.hex || "#C9AD87"}, #39251D)` }}
         >
           {image ? (
             <img
               src={image}
               alt={pick(live.name, lang)}
               decoding="async"
-              style={{ transform: `rotateY(${Math.max(-8, Math.min(8, (tilt % 70) / 8))}deg)` }}
+              key={image}
+              draggable={false}
             />
           ) : (
             <span className="media-fallback large" aria-hidden="true">
@@ -102,6 +114,7 @@ export default function ProductView({ initialProduct, initialComments }: { initi
               {images.map((src, i) => (
                 <button key={src} aria-pressed={i === imgIndex} onClick={() => setImgIndex(i)} aria-label={t(`تصویر ${i + 1}`, `Image ${i + 1}`)}>
                   <img src={src} alt="" loading="lazy" decoding="async" />
+                  <span>{t(PHOTO_SLOTS[Math.min(i, 3)].replace(" (کاور)", ""), ["Front", "Back", "Side", "Detail"][Math.min(i, 3)])}</span>
                 </button>
               ))}
             </div>
@@ -114,10 +127,15 @@ export default function ProductView({ initialProduct, initialComments }: { initi
           </small>
           <h1>{pick(live.name, lang)}</h1>
           <strong>{toman(live.price, lang)}</strong>
+          {(live.oldPrice ?? 0) > live.price && <del>{toman(live.oldPrice!, lang)}</del>}
+          {live.featured && <small>★ {t("پیشنهاد ویژه", "Featured")}</small>}
           <p>{pick(live.info, lang)}</p>
 
+          {live.images.length > 0 && <TryOn key={live.id} productId={live.id} color={color} t={t} />}
+
+          {manualColors(live.colors).length > 0 && (
           <div className="p-colors" role="group" aria-label={t("انتخاب رنگ", "Choose color")}>
-            {COLORS.filter((c) => live.colors.includes(c.id)).map((c) => (
+            {manualColors(live.colors).map(colorDef).map((c) => (
               <button
                 key={c.id}
                 className="dot"
@@ -129,18 +147,9 @@ export default function ProductView({ initialProduct, initialComments }: { initi
             ))}
             <small className="picked-color">{colorName(color, lang)}</small>
           </div>
+          )}
 
-          <div className="p-sizes" role="group" aria-label={t("انتخاب سایز", "Choose size")}>
-            {SIZES.map((s) => (
-              <button key={s} type="button" aria-pressed={s === size} onClick={() => setSize(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
-
-          <small className={stock ? "" : "warn"}>
-            {t("موجودی", "In stock")}: {stock.toLocaleString(lang === 0 ? "fa-IR" : "en-US")}
-          </small>
+          <StockCard stock={live.stock[color] ?? {}} size={size} onPick={setSize} lang={lang} />
 
           <div className="actions">
             <button
