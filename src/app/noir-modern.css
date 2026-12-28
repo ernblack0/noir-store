@@ -1,0 +1,99 @@
+/* ===================================================================== */
+/* NOIR — MODERN LAYER: hero word, smoky-glass loading, animated panels   */
+/* ===================================================================== */
+
+@property --ang{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes nx-ang{to{--ang:360deg}}
+@keyframes nx-slide{from{opacity:0;filter:blur(10px);transform:translateX(calc(var(--sx,1) * var(--dir,1) * 30px))}}
+@keyframes nx-pop{from{opacity:0;transform:scale(.55) rotate(-12deg);filter:blur(8px)}}
+@keyframes nx-bob{50%{translate:0 -5px}}
+@keyframes nx-rise{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:.9}100%{opacity:0;transform:translateY(-440px) translateX(26px) scale(1.5)}}
+@keyframes smoke-slide{from{background-position:0% 30%}to{background-position:100% 70%}}
+@keyframes smoke-drift{to{transform:translate(8%,-6%) scale(1.15)}}
+@keyframes smoke-clear{from{opacity:0;filter:blur(18px) brightness(1.5) saturate(.4);scale:1.07}}
+@keyframes usd-flash{from{color:var(--accent);text-shadow:0 0 14px var(--accent)}}
+@keyframes usd-pulse{50%{box-shadow:0 0 0 7px transparent}}
+
+/* ------------------------------------------------------------------ */
+/* Hero showcase: the big word is now clearly visible, with parallax   */
+/* ------------------------------------------------------------------ */
+#root .show-stage>b{position:absolute;inset:0;display:grid;place-items:center;margin:0;font:800 clamp(7rem,27vw,26rem)/1 var(--head);white-space:nowrap;letter-spacing:-.02em;pointer-events:none;user-select:none;opacity:1;color:transparent;will-change:translate}
+#root .show-stage>b.word-back{z-index:0;background:linear-gradient(180deg,#f3d9bf70 0%,#e8a87c26 55%,#e8a87c05 100%);-webkit-background-clip:text;background-clip:text;translate:calc(var(--p,0) * -7vw) -2%;filter:drop-shadow(0 20px 40px #0008)}
+#root .show-stage>b.word-front{z-index:12;-webkit-text-stroke:2px #f3d9bfcc;opacity:.5;mix-blend-mode:screen;translate:calc(var(--p,0) * -11vw) 14%}
+#root .show-stage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(60% 50% at 50% 100%,#e8a87c40,transparent 70%),radial-gradient(40% 40% at 15% 20%,#ffffff12,transparent 70%)}
+
+/* ------------------------------------------------------------------ */
+/* Smoky glass loading for clothes                                     */
+/* ------------------------------------------------------------------ */
+#root img.p-media{filter:blur(18px) brightness(1.4) saturate(.5);transition:filter 1.2s cubic-bezier(.2,.7,.2,1),scale .5s}
+#root img.p-media[data-ready]{filter:none}
+#root img.p-media:not([data-ready]){background:radial-gradient(60% 50% at 30% 35%,#d9c3b255,transparent 70%),radial-gradient(55% 60% at 72% 68%,#8a6a5a66,transparent 70%),linear-gradient(160deg,#2a1f1a,#0d0908,#2a1f1a);background-size:220% 220%;animation:smoke-slide 3.4s ease-in-out infinite alternate}
+#root :hover>img.p-media[data-ready]{scale:1.04}
+#root .smoke{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,#241a16bb,#0d0908dd);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 40px #0008}
+#root .smoke::before{content:"";position:absolute;inset:-30%;background:radial-gradient(circle at 20% 30%,#ffffff26,transparent 35%),radial-gradient(circle at 75% 60%,#e8a87c33,transparent 40%),radial-gradient(circle at 45% 88%,#ffffff1c,transparent 30%);filter:blur(22px);animation:smoke-drift 6s ease-in-out infinite alternate}
+#root .show-stage img.reveal{animation:smoke-clear 1s ease-out both,float 5s ease-in-out 1s infinite alternate}
+
+/* ------------------------------------------------------------------ */
+/* Account card: 3D tilt, rotating edge light, rising sparks            */
+/* ------------------------------------------------------------------ */
+#root .nx-card{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s ease-out;will-change:transform}
+#root .nx-edge{position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.6px;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0 52%,color-mix(in srgb,var(--accent) 90%,transparent) 72%,#ffe8d0 84%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:nx-ang 7s linear infinite}
+#root .nx-sparks{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;background:radial-gradient(320px circle at var(--mx,50%) var(--my,-15%),#ffffff3a,transparent 65%)}
+#root .nx-sparks i{position:absolute;inset-block-end:-10px;inset-inline-start:calc(var(--i) * 11% + 3%);width:4px;height:4px;border-radius:50%;background:#e8a87c;box-shadow:0 0 10px #e8a87c;opacity:0;animation:nx-rise calc(5.5s + var(--i) * .6s) calc(var(--i) * -1s) linear infinite}
+#root .nx-sparks i:nth-child(3n){width:6px;height:6px;background:#fff;box-shadow:0 0 12px #fff}
+
+/* direction-aware step change + staggered entrance */
+#root .nx-form,#root .nx-head{animation-name:nx-slide;animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+#root .nx-form[data-dir="-1"],#root .nx-head[data-dir="-1"]{--dir:-1}
+[dir=rtl] #root .nx{--sx:-1}
+#root .nx-tabs{animation:nx-blur .7s .05s both}
+#root .nx-medal{animation:nx-pop .9s .12s cubic-bezier(.3,1.4,.5,1) both,nx-bob 5s 1.2s ease-in-out infinite}
+#root .nx-google{animation:nx-blur .7s .35s both}
+#root .nx-admin{animation:nx-blur .7s .45s both}
+#root .nx-ring{animation:none}
+
+/* ------------------------------------------------------------------ */
+/* Dashboard: tilting hero with moving light, staggered cards           */
+/* ------------------------------------------------------------------ */
+#root .ad-hero{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s ease-out;will-change:transform}
+#root .ad-hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(280px circle at var(--mx,70%) var(--my,10%),#ffffff40,transparent 65%)}
+#root .ad>*{animation:nx-blur .75s both}
+#root .ad>*:nth-child(1){animation-delay:.02s}#root .ad>*:nth-child(2){animation-delay:.1s}#root .ad>*:nth-child(3){animation-delay:.18s}#root .ad>*:nth-child(4){animation-delay:.26s}#root .ad>*:nth-child(5){animation-delay:.34s}#root .ad>*:nth-child(6){animation-delay:.42s}
+#root .ad-stats>*{animation:nx-pop .7s both}
+#root .ad-stats>*:nth-child(1){animation-delay:.2s}#root .ad-stats>*:nth-child(2){animation-delay:.28s}#root .ad-stats>*:nth-child(3){animation-delay:.36s}#root .ad-stats>*:nth-child(4){animation-delay:.44s}
+#root .ad-order,#root .ad-fav article,#root .ad-quick button{animation:nx-blur .55s both}
+#root .ad-fav article:nth-child(2n),#root .ad-quick button:nth-child(2n){animation-delay:.08s}
+#root .ad-order:nth-child(2){animation-delay:.07s}#root .ad-order:nth-child(3){animation-delay:.14s}#root .ad-order:nth-child(4){animation-delay:.21s}
+
+/* ------------------------------------------------------------------ */
+/* Admin: live dollar + price suggestion                                 */
+/* ------------------------------------------------------------------ */
+.usd-live{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:10px 0;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
+.usd-live small{display:block;color:var(--mute);font-size:.76rem}
+.usd-live b{display:block;font:800 1.35rem var(--head);animation:usd-flash .9s ease-out}
+.usd-live em{grid-column:1/-1;font-style:normal;font-size:.74rem;color:var(--mute)}
+.usd-dot{width:12px;height:12px;border-radius:50%;background:#4FA37A;animation:usd-pulse 2s infinite;box-shadow:0 0 0 0 #4FA37A88}
+.usd-live[data-state=wait] .usd-dot{background:#e09a3c}
+.usd-live[data-state=err] .usd-dot{background:#d4543a}
+.usd-live[data-state=err] em{color:#d4543a}
+.usd-live[data-dir=up] b{color:#2f7a55}.usd-live[data-dir=down] b{color:#c0392b}
+.sp-res{display:grid;gap:10px;margin-top:12px}
+.sp-range{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px}
+.sp-range span{display:grid;gap:2px;text-align:center;padding:12px 6px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.sp-range span.mid{background:var(--grad);color:#fff;border:0;box-shadow:0 14px 28px -14px var(--accent)}
+.sp-range small{font-size:.72rem;opacity:.75}.sp-range b{font-size:1rem}
+.sp-res ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sp-res li{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:.8rem}
+.sp-res li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-res li em{font-style:normal;color:var(--accent);font-weight:700}
+
+/* try-on quota */
+.tryon-quota{position:relative;overflow:hidden;margin:8px 0;padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:.82rem;font-weight:700;z-index:0}
+.tryon-quota span{position:absolute;inset-block:0;inset-inline-start:0;width:var(--w,0%);z-index:-1;background:color-mix(in srgb,var(--accent) 28%,transparent);transition:width .6s}
+.tryon-quota[data-empty]{color:#c0392b}
+
+/* ------------------------------------------------------------------ */
+/* Small modern touches across the site                                  */
+/* ------------------------------------------------------------------ */
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 60%,transparent) transparent}
+@media (prefers-reduced-motion:reduce){#root .nx-edge,#root .nx-sparks i,#root .nx-medal,#root img.p-media:not([data-ready]){animation:none}#root .nx-card,#root .ad-hero{transform:none}}

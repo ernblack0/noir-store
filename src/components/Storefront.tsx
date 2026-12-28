@@ -33,8 +33,25 @@ const PANEL_TITLES: Record<Exclude<Panel, "">, [string, string]> = {
 };
 
 function ProductImage({ product, alt, className }: { product: ProductDTO; alt?: string; className?: string }) {
+  const [ready, setReady] = useState(false);
+  // cached images can finish loading before React attaches onLoad
+  const check = useCallback((el: HTMLImageElement | null) => {
+    if (el?.complete && el.naturalWidth) setReady(true);
+  }, []);
   if (product.image) {
-    return <img src={product.image} alt={alt ?? ""} loading="lazy" className={`p-media ${className ?? ""}`} />;
+    return (
+      <img
+        ref={check}
+        src={product.image}
+        alt={alt ?? ""}
+        loading="lazy"
+        decoding="async"
+        data-ready={ready ? "1" : undefined}
+        onLoad={() => setReady(true)}
+        onError={() => setReady(true)}
+        className={`p-media ${className ?? ""}`}
+      />
+    );
   }
   return (
     <span className={`media-fallback ${className || ""}`} aria-hidden="true">

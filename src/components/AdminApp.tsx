@@ -224,6 +224,7 @@ export default function AdminApp() {
 /* ============================== LOGIN ============================== */
 function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onLogout: () => Promise<void> }) {
   const { lang, t, login, logout, toast, theme, toggleTheme, setLang } = useShop();
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -232,18 +233,23 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email") || "");
     const password = String(form.get("password") || "");
+    const adminCode = String(form.get("adminCode") || "");
     setBusy(true);
     setError("");
     try {
-      const me = await api<{ role: string }>("/api/auth/login", {
-        method: "POST",
-        body: { email, password },
-      });
-      if (me.role !== "admin") {
-        await logout();
-        throw new Error(lang === 0 ? "این حساب دسترسی مدیر ندارد." : "This account is not an admin.");
+      if (mode === "login") {
+        const me = await api<{ role: string }>("/api/auth/login", { method: "POST", body: { email, password } });
+        if (me.role !== "admin") {
+          await logout();
+          throw new Error(lang === 0 ? "این حساب دسترسی مدیر ندارد." : "This account is not an admin.");
+        }
+        await login(email, password);
+      } else {
+        await api("/api/auth/register", { method: "POST", body: { email, password, adminCode } });
+        const me = await api<{ role: string }>("/api/auth/login", { method: "POST", body: { email, password } });
+        if (me.role !== "admin") throw new Error(lang === 0 ? "کد دسترسی مدیر معتبر نیست." : "Admin access code is not valid.");
+        await login(email, password);
       }
-      await login(email, password);
       toast(lang === 0 ? "به پنل مدیریت خوش آمدید." : "Welcome to the admin panel.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا");
@@ -295,9 +301,11 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
             <i className="badge">
               <Icon n="lock" />
             </i>
-            <h2>{t("ورود مدیر", "Admin sign in")}</h2>
+            <h2>{mode === "login" ? t("ورود مدیر", "Admin sign in") : t("ساخت مدیر جدید", "New admin")}</h2>
             <p>
-              {t("ایمیل و رمز مدیر را وارد کن تا وارد پنل شوی.", "Enter the admin email and password to open the panel.")}
+              {mode === "login"
+                ? t("ایمیل و رمز مدیر را وارد کن تا وارد پنل شوی.", "Enter the admin email and password to open the panel.")
+                : t("ایمیل، رمز و کد دسترسی مدیر را وارد کن.", "Enter an email, a password and the admin setup code.")}
             </p>
           </div>
 
@@ -309,6 +317,15 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
               </button>
             </div>
           )}
+
+          <div className="segment">
+            <button type="button" aria-pressed={mode === "login"} onClick={() => setMode("login")}>
+              {t("ورود", "Sign in")}
+            </button>
+            <button type="button" aria-pressed={mode === "register"} onClick={() => setMode("register")}>
+              {t("ساخت مدیر جدید", "New admin")}
+            </button>
+          </div>
 
           <form onSubmit={submit}>
             <label className="field">
@@ -322,22 +339,40 @@ function AdminLogin({ customerDenied, onLogout }: { customerDenied: boolean; onL
                 required
                 minLength={8}
                 placeholder={t("رمز عبور", "Password")}
-                autoComplete="current-password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
               />
             </label>
+            {mode === "register" && (
+              <label className="field">
+                <Icon n="spark" />
+                <PasswordInput name="adminCode" required placeholder={t("کد دسترسی مدیر (ADMIN_SETUP_CODE)", "Admin setup code")} />
+              </label>
+            )}
             {error && (
               <p className="form-error" role="alert">
                 {error}
               </p>
             )}
             <button className="buy" disabled={busy}>
-              {busy ? t("لطفاً صبر کنید…", "Please wait…") : t("ورود به پنل", "Sign in")}
+              {busy
+                ? t("لطفاً صبر کنید…", "Please wait…")
+                : mode === "login"
+                  ? t("ورود به پنل", "Sign in")
+                  : t("ساخت حساب مدیر", "Create admin account")}
             </button>
+            {mode === "register" && (
+              <small>
+                {t(
+                  "برای ساخت مدیر جدید، کد ADMIN_SETUP_CODE که در فایل .env.local گذاشته شده را وارد کن.",
+                  "To create an admin, enter the ADMIN_SETUP_CODE from your .env.local file."
+                )}
+              </small>
+            )}
           </form>
 
           <p className="nk-login-foot">
-            {t("دسترسی پنل فقط برای ایمیل مدیر مجاز است:", "Panel access is restricted to the configured admin email:")}{" "}
-            <code dir="ltr">ADMIN_EMAIL</code>
+            {t("اگر رمز را فراموش کردی، در پوشه پروژه دستور", "Forgot the password? In the project folder run")}{" "}
+            <code dir="ltr">npm run admin</code>
           </p>
         </section>
       </div>

@@ -6,7 +6,7 @@ import { cutout } from "./cutout";
 function Cut({ src, alt }: { src: string; alt: string }) {
   const [out, setOut] = useState("");
   useEffect(() => { cutout(src).then(setOut); }, [src]);
-  return out ? <img src={out} alt={alt} draggable={false} /> : null;
+  return out ? <img src={out} alt={alt} draggable={false} className="reveal" /> : <i className="smoke smoke-cut" aria-hidden="true" />;
 }
 
 export function Showcase({ items, onIndex, onOpen, word, tint, children }: { items: ProductDTO[]; onIndex: (i: number) => void; onOpen: (p: ProductDTO) => void; word: string; tint: string; children: ReactNode }) {
@@ -32,8 +32,9 @@ export function Showcase({ items, onIndex, onOpen, word, tint, children }: { ite
   return (
     <div ref={ref} className="show" style={{ height: `${100 + (n - 1) * 70}svh` }}>
       <div className="show-pin">
-        <div className="show-stage" style={{ "--tint": tint } as React.CSSProperties}>
-          <b aria-hidden="true">{word}</b>
+        <div className="show-stage" style={{ "--tint": tint, "--p": p } as React.CSSProperties}>
+          <b className="word-back" aria-hidden="true">{word}</b>
+          <b className="word-front" aria-hidden="true">{word}</b>
           {items.map((x, i) => {
             const d = i - p, a = Math.abs(d);
             if (a > 2.2) return null;

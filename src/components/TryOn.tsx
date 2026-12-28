@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 function shrink(file: File) {
   return new Promise<string>((done, fail) => {
@@ -23,6 +23,21 @@ export function TryOn({ productId, color, t }: { productId: string; color: strin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cut, setCut] = useState(50);
+  const [left, setLeft] = useState<number | null>(null);
+  const [limit, setLimit] = useState(5);
+
+  useEffect(() => {
+    fetch("/api/tryon", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const d = j?.data ?? j;
+        if (d && typeof d.remaining === "number") {
+          setLeft(d.remaining);
+          setLimit(d.limit);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const wear = async (photo: string) => {
     setMe(photo);
@@ -33,7 +48,9 @@ export function TryOn({ productId, color, t }: { productId: string; color: strin
       const res = await fetch("/api/tryon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId, photo, color }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
-      setResult(json.image);
+      setResult(json.data?.image ?? json.image);
+      const r = json.data?.remaining ?? json.remaining;
+      if (typeof r === "number") setLeft(r);
       setCut(50);
     } catch (e) {
       setError((e as Error).message || t("خطا در ارتباط.", "Connection error."));
@@ -44,10 +61,16 @@ export function TryOn({ productId, color, t }: { productId: string; color: strin
   return (
     <details className="tryon">
       <summary>✨ {t("پرو آنلاین با هوش مصنوعی", "AI try-on")}</summary>
+      {left !== null && (
+        <p className="tryon-quota" data-empty={left === 0 ? "1" : undefined}>
+          <span style={{ "--w": `${(left / limit) * 100}%` } as React.CSSProperties} />
+          {t(`${left.toLocaleString("fa-IR")} از ${limit.toLocaleString("fa-IR")} پرو باقی مانده`, `${left} of ${limit} tries left`)}
+        </p>
+      )}
       <p>{t("یک عکس روبه‌رو و واضح بدهید. عکس برای ساخت تصویر به سرویس هوش مصنوعی ارسال می‌شود.", "Use a clear front photo. It is sent to an AI service to create the image.")}</p>
       <label className="tryon-pick">
         {t("انتخاب عکس و پوشیدن لباس", "Choose a photo and wear it")}
-        <input hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async (e) => {
+        <input hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || left === 0} onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (f) wear(await shrink(f));

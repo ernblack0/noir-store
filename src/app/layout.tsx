@@ -4,6 +4,7 @@ import "./noir-additions.css";
 import "./admin.css";
 import "./noir-polish.css";
 import "./noir-account.css";
+import "./noir-modern.css";
 import { ShopProvider } from "@/components/ShopProvider";
 import { getSiteData } from "@/lib/data";
 
