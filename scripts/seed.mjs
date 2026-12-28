@@ -1,9 +1,7 @@
 /**
  * NOIR admin + seed script
  *
- * Usage: npm run admin                              (creates/updates admin + categories + settings)
- *        npm run admin -- --password NewPass123!   (changes the admin password)
- *        npm run admin -- --email boss@noir.shop --password NewPass123!
+ * Usage: npm run admin                              (promotes the existing ADMIN_EMAIL user + categories + settings)
  *        npm run admin -- --demo                   (also adds the 6 starter products without photos)
  *
  * Needs MONGODB_URI (and MONGODB_DB) in .env.local.
@@ -20,6 +18,31 @@ const withDemo = process.argv.slice(2).includes("--demo");
 
 const client = await MongoClient.connect(uri);
 const db = client.db(process.env.MONGODB_DB || "noir");
+
+const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+if (!adminEmail) {
+  console.error("ADMIN_EMAIL is missing. Set it in .env.local before running npm run admin.");
+  await client.close();
+  process.exit(1);
+}
+
+const adminUser = await db.collection("users").findOne(
+  { email: adminEmail },
+  { collation: { locale: "en", strength: 2 } }
+);
+if (!adminUser) {
+  console.error(`No registered user found for ADMIN_EMAIL (${adminEmail}). Register this email on the store first, then run npm run admin again.`);
+  await client.close();
+  process.exit(1);
+}
+
+if (adminUser.role !== "admin") {
+  await db.collection("users").updateOne(
+    { _id: adminUser._id },
+    { $set: { role: "admin", updatedAt: new Date() } }
+  );
+}
+console.log(`✓ admin access enabled for ${adminEmail}; password unchanged`);
 
 const categories = [
   { key: "jacket", name: { fa: "کاپشن و کت", en: "Jackets" }, order: 1 },
