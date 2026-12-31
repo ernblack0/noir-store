@@ -43,6 +43,7 @@ export default function ProductView({ initialProduct, initialComments }: { initi
   const activeMedia = gallery[Math.min(imgIndex, Math.max(0, gallery.length - 1))];
   const categoryName = pick(categories.find((c) => c.key === live.kind)?.name, lang);
   const avgRating = comments.length ? comments.reduce((s, c) => s + c.stars, 0) / comments.length : 0;
+  const off = (live.oldPrice ?? 0) > live.price ? Math.round((1 - live.price / (live.oldPrice || 1)) * 100) : 0;
 
   useEffect(() => {
     live.images.forEach((src) => { new Image().src = src; });
@@ -145,39 +146,56 @@ export default function ProductView({ initialProduct, initialComments }: { initi
         </div>
 
         <div className="info">
-          <small>
-            {live.brand} · {categoryName}
-          </small>
-          <h1>{pick(live.name, lang)}</h1>
-          <div className="pdp-price">
-            <strong>{toman(live.price, lang)}</strong>
-            {(live.oldPrice ?? 0) > live.price && <del>{toman(live.oldPrice!, lang)}</del>}
-            {live.featured && <em>★ {t("پیشنهاد ویژه", "Featured")}</em>}
+          <div className="info-top">
+            <small className="info-eyebrow">
+              <span>{live.brand}</span>
+              <i aria-hidden="true">·</i>
+              <span>{categoryName}</span>
+            </small>
+            {live.featured && <em className="info-flag">★ {t("پیشنهاد ویژه", "Featured")}</em>}
           </div>
-          <p>{pick(live.info, lang)}</p>
+          <h1>{pick(live.name, lang)}</h1>
+
+          <div className="info-price">
+            <strong>{toman(live.price, lang)}</strong>
+            {(live.oldPrice ?? 0) > live.price && (
+              <span className="info-was">
+                <del>{toman(live.oldPrice!, lang)}</del>
+                {off > 0 && <em>{lang === 0 ? `${off.toLocaleString("fa-IR")}٪ تخفیف` : `${off}% off`}</em>}
+              </span>
+            )}
+          </div>
+
+          <p className="info-desc">{pick(live.info, lang)}</p>
 
           {live.images.length > 0 && <TryOn key={live.id} productId={live.id} color={color} image={live.images[0]} t={t} />}
 
-          {colorChoices.length > 0 && (
-          <div className="p-colors" role="group" aria-label={t("انتخاب رنگ", "Choose color")}>
-            {colorChoices.map(colorDef).map((c) => (
-              <button
-                key={c.id}
-                className="dot"
-                aria-label={pick(c.name, lang)}
-                title={pick(c.name, lang)}
-                aria-pressed={c.id === color}
-                style={{ background: c.hex }}
-                onClick={() => setColor(c.id)}
-              />
-            ))}
-            <small className="picked-color">{colorName(color, lang)}</small>
+          <div className="info-block">
+            {colorChoices.length > 0 && (
+              <div className="p-colors info-colors" role="group" aria-label={t("انتخاب رنگ", "Choose color")}>
+                <span className="info-label">{t("رنگ", "Color")}</span>
+                <div className="info-swatches">
+                  {colorChoices.map(colorDef).map((c) => (
+                    <button
+                      key={c.id}
+                      className="dot"
+                      aria-label={pick(c.name, lang)}
+                      title={pick(c.name, lang)}
+                      aria-pressed={c.id === color}
+                      style={{ background: c.hex }}
+                      onClick={() => setColor(c.id)}
+                    />
+                  ))}
+                  <small className="picked-color">{colorName(color, lang)}</small>
+                </div>
+              </div>
+            )}
+
+            <div className="info-size-label">{t("سایز", "Size")}</div>
+            <StockCard stock={live.stock[color] ?? {}} size={size} onPick={setSize} lang={lang} />
           </div>
-          )}
 
-          <StockCard stock={live.stock[color] ?? {}} size={size} onPick={setSize} lang={lang} />
-
-          <div className="actions">
+          <div className="actions info-actions">
             <button
               className="buy"
               disabled={!stock}
@@ -188,11 +206,16 @@ export default function ProductView({ initialProduct, initialComments }: { initi
               <Icon n="bag" />
               {stock ? t("افزودن به سبد", "Add to bag") : t("ناموجود", "Sold out")}
             </button>
-            <button aria-pressed={favorites.includes(live.id)} onClick={() => toggleFavorite(live.id)} aria-label={t("افزودن به علاقه‌مندی‌ها", "Add to wishlist")}>
+            <button className="info-like" aria-pressed={favorites.includes(live.id)} onClick={() => toggleFavorite(live.id)} aria-label={t("افزودن به علاقه‌مندی‌ها", "Add to wishlist")}>
               <Icon n="heart" />
             </button>
           </div>
 
+          <ul className="info-trust">
+            <li><Icon n="truck" /><span>{t("ارسال سریع", "Fast delivery")}</span></li>
+            <li><Icon n="check" /><span>{t("ضمانت اصالت کالا", "Authenticity guaranteed")}</span></li>
+            <li><Icon n="box" /><span>{t("بسته‌بندی هدیه NOIR", "NOIR gift packaging")}</span></li>
+          </ul>
         </div>
 
         <section className="pdp-more" aria-label={t("اطلاعات بیشتر", "More information")}>

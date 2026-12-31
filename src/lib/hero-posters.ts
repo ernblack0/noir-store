@@ -33,7 +33,7 @@ export const MAX_RATIO = 2.4;
 export const MIN_WIDTH = 1000;
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
-export const VIDEO_TYPES = ["video/mp4", "video/webm"];
+export const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
 
 export const newPosterId = () => `poster-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -70,7 +70,7 @@ export interface MediaCheck {
 export function inspectMedia(file: File): Promise<MediaCheck> {
   const isImage = IMAGE_TYPES.includes(file.type);
   const isVideo = VIDEO_TYPES.includes(file.type);
-  if (!isImage && !isVideo) return Promise.resolve({ ok: false, error: "فرمت مجاز: JPG، PNG، WebP، AVIF یا MP4/WebM." });
+  if (!isImage && !isVideo) return Promise.resolve({ ok: false, error: "فرمت مجاز: JPG، PNG، WebP، AVIF برای عکس و MP4، WebM یا MOV برای ویدیو." });
   const limit = (isVideo ? MAX_VIDEO_MB : MAX_IMAGE_MB) * 1024 * 1024;
   if (file.size > limit) return Promise.resolve({ ok: false, error: `حجم فایل بیش از ${isVideo ? MAX_VIDEO_MB : MAX_IMAGE_MB} مگابایت است.` });
   const url = URL.createObjectURL(file);

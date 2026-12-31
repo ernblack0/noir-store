@@ -22,7 +22,7 @@ export interface SlotMeta {
   code: string;
   fa: string;
   en: string;
-  /** only collection_00_all may show every product */
+  /** only collection_00_all shows every product automatically */
   aggregatesAll: boolean;
   /** plain-language note for the admin: exactly where on the site this section appears */
   whereFa: string;
@@ -30,17 +30,26 @@ export interface SlotMeta {
 }
 
 export const SLOT_META: Record<SlotKey, SlotMeta> = {
-  hero_posters: { key: "hero_posters", code: "HERO", fa: "پوسترهای هیرو", en: "Hero posters", aggregatesAll: false, whereFa: "بالای صفحه اصلی؛ اولین چیزی که مشتری می‌بیند (پوسترساز هیرو)", whereEn: "Top of the home page; the first thing visitors see (Hero poster builder)" },
-  scroll_showcase: { key: "scroll_showcase", code: "SHOWCASE", fa: "نمایش اسکرولی محصول", en: "Scroll showcase", aggregatesAll: false, whereFa: "صفحه اصلی، بلافاصله زیر هیرو؛ استیج محصولات که با اسکرول جابه‌جا می‌شود", whereEn: "Home page, right under the hero; the product stage that moves with scroll" },
-  lookbooks: { key: "lookbooks", code: "LOOKBOOK", fa: "لوک‌بوک (ورق بزنید)", en: "Lookbook", aggregatesAll: false, whereFa: "صفحه اصلی، بخش «لوک‌بوک» — قبل از بخش محصولات NOIR", whereEn: "Home page, the Lookbook section — before the NOIR products grid" },
-  collection_00_all: { key: "collection_00_all", code: "00 / ALL", fa: "همه‌ی محصولات NOIR", en: "All products", aggregatesAll: true, whereFa: "پایین صفحه اصلی، بخش «محصولات NOIR» — همه‌ی محصولات بدون استثنا اینجا دیده می‌شوند", whereEn: "Bottom of the home page, the NOIR products grid — every product always appears here" },
-  collection_01_jackets: { key: "collection_01_jackets", code: "01 / JACKETS", fa: "کاپشن و کت", en: "Jackets", aggregatesAll: false, whereFa: "کارت «۰۱ / کاپشن و کت» در کالکشن‌های ادیتوریال + تب کاپشن در بخش «محصولات NOIR»", whereEn: "The “01 / JACKETS” editorial collection card + the Jackets tab in the NOIR products grid" },
-  collection_02_tshirts: { key: "collection_02_tshirts", code: "02 / T-SHIRTS", fa: "تیشرت", en: "T-shirts", aggregatesAll: false, whereFa: "کارت «۰۲ / تیشرت» در کالکشن‌های ادیتوریال + تب تیشرت در بخش «محصولات NOIR»", whereEn: "The “02 / T-SHIRTS” editorial collection card + the T-shirts tab in the NOIR products grid" },
-  collection_03_trousers: { key: "collection_03_trousers", code: "03 / TROUSERS", fa: "شلوار", en: "Trousers", aggregatesAll: false, whereFa: "کارت «۰۳ / شلوار» در کالکشن‌های ادیتوریال + تب شلوار در بخش «محصولات NOIR»", whereEn: "The “03 / TROUSERS” editorial collection card + the Trousers tab in the NOIR products grid" },
-  atelier_curated: { key: "atelier_curated", code: "CURATED", fa: "منتخب NOIR ATELIER — کمتر، بهتر، ماندگارتر", en: "Curated by NOIR Atelier", aggregatesAll: false, whereFa: "بخش «منتخب NOIR ATELIER» در کالکشن‌های ادیتوریال (چهار محصول اول نمایش داده می‌شود)", whereEn: "The “Curated by NOIR Atelier” block inside editorial collections (first four products show)" },
+  hero_posters: { key: "hero_posters", code: "HERO", fa: "پوسترهای هیرو", en: "Hero posters", aggregatesAll: false, whereFa: "بخش ۱ — بالای صفحه اصلی (از پوسترساز هیرو)", whereEn: "Section 1 — top of the home page (Hero poster builder)" },
+  scroll_showcase: { key: "scroll_showcase", code: "SHOWCASE", fa: "استیج محصول (اسکرول انیمیشن)", en: "Product stage (scroll showcase)", aggregatesAll: false, whereFa: "بخش ۲ — زیر هیرو؛ استیج محصول بزرگ", whereEn: "Section 2 — under the hero; big product stage" },
+  lookbooks: { key: "lookbooks", code: "LOOKBOOK", fa: "لوک‌بوک (ورق بزنید)", en: "Lookbook", aggregatesAll: false, whereFa: "بخش ۴ — بعد از کالکشن‌ها؛ کارت‌های قوسی‌شکل", whereEn: "Section 4 — after the collections; arched cards" },
+  collection_00_all: { key: "collection_00_all", code: "00 / ALL", fa: "همه‌ی محصولات NOIR", en: "All products", aggregatesAll: true, whereFa: "بخش ۵ — گرید «محصولات NOIR»؛ همیشه همه را نشان می‌دهد", whereEn: "Section 5 — “NOIR products” grid; always shows every product" },
+  collection_01_jackets: { key: "collection_01_jackets", code: "01 / JACKETS", fa: "کاپشن و کت", en: "Jackets", aggregatesAll: false, whereFa: "بخش ۳ — کارت «کاپشن و کت» + تب کاپشن در گرید", whereEn: "Section 3 — Jackets card + Jackets tab in the grid" },
+  collection_02_tshirts: { key: "collection_02_tshirts", code: "02 / T-SHIRTS", fa: "تیشرت", en: "T-shirts", aggregatesAll: false, whereFa: "بخش ۳ — کارت «تیشرت» + تب تیشرت در گرید", whereEn: "Section 3 — T-shirts card + T-shirts tab in the grid" },
+  collection_03_trousers: { key: "collection_03_trousers", code: "03 / TROUSERS", fa: "شلوار", en: "Trousers", aggregatesAll: false, whereFa: "بخش ۳ — کارت «شلوار» + تب شلوار در گرید", whereEn: "Section 3 — Trousers card + Trousers tab in the grid" },
+  atelier_curated: { key: "atelier_curated", code: "CURATED", fa: "منتخب NOIR ATELIER — کمتر، بهتر، ماندگارتر", en: "Curated by NOIR Atelier", aggregatesAll: false, whereFa: "بخش ۳ — نوار «منتخب NOIR ATELIER» زیر کالکشن‌ها (۴ محصول اول)", whereEn: "Section 3 — Curated by NOIR Atelier row under the collections (first 4)" },
 };
 
-/** Order in which sections claim products. Earlier sections win when reuse is not allowed. */
+/** Visual map of the home page, in the exact order visitors scroll it. Used by the admin guide. */
+export const SLOT_GUIDE: { step: number; key: string; slots: SlotKey[]; image: string; titleFa: string; titleEn: string; textFa: string; textEn: string }[] = [
+  { step: 1, key: "hero", slots: ["hero_posters"], image: "/guide/1-hero.jpg", titleFa: "پوسترهای هیرو", titleEn: "Hero posters", textFa: "بالای صفحه اصلی؛ اولین عکس یا ویدیو.", textEn: "Top of the home page; first image or video." },
+  { step: 2, key: "showcase", slots: ["scroll_showcase"], image: "/guide/2-showcase.jpg", titleFa: "استیج محصول (اسکرول انیمیشن)", titleEn: "Product stage (scroll showcase)", textFa: "زیر هیرو؛ محصول بزرگ وسط صحنه.", textEn: "Under the hero; one big product on stage." },
+  { step: 3, key: "collections", slots: ["collection_01_jackets", "collection_02_tshirts", "collection_03_trousers", "atelier_curated"], image: "/guide/3-collections.jpg", titleFa: "کالکشن‌های ادیتوریال", titleEn: "Editorial collections", textFa: "چهار کارت کالکشن + نوار «منتخب NOIR ATELIER».", textEn: "Four collection cards + “Curated by NOIR Atelier” row." },
+  { step: 4, key: "lookbook", slots: ["lookbooks"], image: "/guide/4-lookbook.jpg", titleFa: "لوک‌بوک (ورق بزنید)", titleEn: "Lookbook", textFa: "بعد از کالکشن‌ها؛ کارت‌های قوسی‌شکل.", textEn: "After the collections; arched swipe cards." },
+  { step: 5, key: "products", slots: ["collection_00_all", "collection_01_jackets", "collection_02_tshirts", "collection_03_trousers"], image: "/guide/5-products.jpg", titleFa: "گرید «محصولات NOIR»", titleEn: "“NOIR products” grid", textFa: "پایین صفحه؛ گرید همه محصولات با تب‌ها.", textEn: "Bottom of the page; full product grid with tabs." },
+];
+
+/** Order in which sections claim products. Kept for reference; products now show in every ticked section. */
 export const CLAIM_ORDER: SlotKey[] = [
   "scroll_showcase",
   "collection_01_jackets",
@@ -61,7 +70,7 @@ export function slotForKind(kind: string): SlotKey | null {
   return KIND_TO_SLOT.find(([re]) => re.test(kind))?.[1] ?? null;
 }
 
-/** Products saved before slots existed (`slots` undefined) keep working: they appear in their category slot, the showcase and the lookbook, and may be reused. */
+/** Products saved before slots existed (`slots` undefined) keep working: they appear in their category slot, the showcase and the lookbook. */
 export function isLegacy(p: Pick<ProductDTO, "slots">): boolean {
   return p.slots === undefined;
 }
@@ -77,10 +86,10 @@ export function productSlots(p: ProductDTO): SlotKey[] {
 export type SlotPlan = Record<Exclude<SlotKey, "hero_posters">, ProductDTO[]>;
 
 /**
- * Builds the content of every section with the anti-duplication rule:
- * - collection_00_all is the ONLY slot that lists every product.
- * - every other slot lists only products assigned to it.
- * - a product already shown in an earlier section is skipped unless it has allowReuse (legacy products are reusable).
+ * Builds the content of every section.
+ * Simple rule the admin can trust: every ticked section shows the product.
+ * - collection_00_all is the ONLY slot that always lists every product.
+ * - every other slot lists the products ticked for it (no product is silently moved or hidden).
  */
 export function buildSlotPlan(products: ProductDTO[]): SlotPlan {
   const plan: SlotPlan = {
@@ -92,15 +101,11 @@ export function buildSlotPlan(products: ProductDTO[]): SlotPlan {
     collection_03_trousers: [],
     atelier_curated: [],
   };
-  const used = new Set<string>();
-  for (const slot of CLAIM_ORDER) {
-    if (slot === "hero_posters") continue;
-    for (const p of products) {
-      if (!productSlots(p).includes(slot)) continue;
-      const reusable = isLegacy(p) || Boolean(p.allowReuse);
-      if (used.has(p.id) && !reusable) continue;
-      plan[slot as keyof SlotPlan].push(p);
-      used.add(p.id);
+  for (const p of products) {
+    const slots = productSlots(p);
+    for (const slot of Object.keys(plan) as (keyof SlotPlan)[]) {
+      if (slot === "collection_00_all") continue;
+      if (slots.includes(slot)) plan[slot].push(p);
     }
   }
   return plan;

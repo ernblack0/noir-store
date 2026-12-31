@@ -11,7 +11,8 @@ import { COLORS, colorDef, MAX_PRODUCT_IMAGES, SIZES } from "@/lib/constants";
 import type { CategoryDTO, ProductDTO } from "@/lib/types";
 import { Icon } from "./Icon";
 import { PriceInput } from "./PriceInput";
-import { PRODUCT_SLOT_KEYS, SLOT_META, buildSlotPlan, sectionsOf, type SlotKey } from "@/lib/slots";
+import { PRODUCT_SLOT_KEYS, SLOT_GUIDE, SLOT_META, buildSlotPlan, sectionsOf, type SlotKey } from "@/lib/slots";
+import { SlotGuide } from "./SlotGuide";
 
 type InventoryDraft = Record<string, Record<string, string>>;
 
@@ -169,7 +170,7 @@ export function AdminProducts({
       }
       const uploaded: string[] = [];
       for (const file of list) {
-        if (!isVideoFile(file)) throw new Error("فرمت ویدیو باید MP4 یا WebM باشد.");
+        if (!isVideoFile(file)) throw new Error("فرمت ویدیو باید MP4، WebM یا MOV باشد.");
         const small = file.size <= 2.2 * 1024 * 1024 && (file.type === "video/mp4" || file.type === "video/webm");
         setVideoStage(small ? "بارگذاری ویدیو…" : "فشرده‌سازی ویدیو در مرورگر… ۰٪");
         const blob = small
@@ -373,14 +374,18 @@ export function AdminProducts({
           </section>
           <section className="np-slots">
             <h3>{t("این محصول در کدام بخش‌های سایت نمایش داده شود؟", "Which sections of the site should show this product?")}</h3>
-            <p>{t("زیر هر بخش نوشته شده دقیقاً کجای صفحه اصلی دیده می‌شود. فقط «همه‌ی محصولات» همه را نشان می‌دهد؛ بقیه فقط محصولات تیک‌خورده را. عکس این محصول همان عکسی است که در بخش «تصاویر محصول» آپلود کرده‌اید.", "Under each section it says exactly where on the home page it appears. Only “All products” lists everything; the others list ticked products only. The product photos used are the ones uploaded in “Product images”.")}</p>
+            <p>{t("هر بخش را تیک بزنید تا محصول دقیقاً همان‌جا نمایش داده شود. جای هر بخش را روی نقشه بالا ببینید.", "Tick a section and the product shows exactly there. See the map above for each place.")}</p>
+            <SlotGuide lang={lang} selected={form.slots.includes("collection_00_all") ? form.slots : ["collection_00_all", ...form.slots]} />
+            <h4 className="np-slots-title">{t("تیک بزنید: محصول در کدام بخش‌ها باشد؟", "Tick where the product should appear")}</h4>
             <div className="np-slot-grid">
               {PRODUCT_SLOT_KEYS.map((k) => {
                 const m = SLOT_META[k];
                 const on = form.slots.includes(k) || k === "collection_00_all";
+                const step = SLOT_GUIDE.find((g) => g.slots.includes(k))?.step;
                 return (
                   <label key={k} data-on={on ? "1" : undefined} data-locked={k === "collection_00_all" ? "1" : undefined}>
                     <input type="checkbox" checked={on} disabled={k === "collection_00_all"} onChange={(e) => set({ slots: e.target.checked ? [...form.slots, k] : form.slots.filter((x) => x !== k) })} />
+                    {step && <em className="np-slot-step">{t(`بخش ${step.toLocaleString("fa-IR")}`, `Section ${step}`)}</em>}
                     <b>{lang === 0 ? m.fa : m.en}</b>
                     <code dir="ltr">{m.code}</code>
                     <span className="np-slot-where">{lang === 0 ? m.whereFa : m.whereEn}</span>
@@ -394,7 +399,6 @@ export function AdminProducts({
               const live = cur ? sectionsOf(cur, slotPlan) : [];
               return <p className="np-live">{t("اکنون نمایش داده می‌شود در:", "Currently shown in:")} {live.length ? live.map((k) => <em key={k} dir="ltr">{SLOT_META[k].code}</em>) : "—"}</p>;
             })()}
-            <label className="np-check"><input type="checkbox" checked={form.allowReuse} onChange={(e) => set({ allowReuse: e.target.checked })} />{t("اجازه‌ی تکرار در چند بخش (بدون حذف تکراری‌ها)", "Allow this product to repeat across sections")}</label>
           </section>
           <SmartPrice name={form.fa} onApply={(p) => set({ price: String(p) })} />
           <section>

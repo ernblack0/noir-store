@@ -17,10 +17,11 @@ export type CompressVideoOptions = {
 };
 
 export const VIDEO_MAX_MB = 16;
-const ALLOWED_VIDEO = ["video/mp4", "video/webm"];
+const ALLOWED_VIDEO = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
 
+/** True for MP4, WebM and phone MOV/M4V clips (phones often send an empty MIME type, so the extension is checked too). */
 export function isVideoFile(file: File): boolean {
-  return ALLOWED_VIDEO.includes(file.type);
+  return ALLOWED_VIDEO.includes(file.type) || (file.type === "" && /\.(mp4|webm|mov|m4v)$/i.test(file.name));
 }
 
 function pickMime(): string {
@@ -32,7 +33,7 @@ function pickMime(): string {
 /** Re-encode a video at a smaller size in the browser. Returns the compressed clip (WebM). */
 export async function compressVideo(file: File, opts: CompressVideoOptions = {}): Promise<Blob> {
   const { maxDim = 1280, fps = 24, bitrate = 1_600_000, maxSeconds = 30, onProgress } = opts;
-  if (!isVideoFile(file)) throw new Error("فرمت ویدیو باید MP4 یا WebM باشد.");
+  if (!isVideoFile(file)) throw new Error("فرمت ویدیو باید MP4، WebM یا MOV باشد.");
   const mime = pickMime();
   if (!mime || typeof HTMLCanvasElement === "undefined" || !("captureStream" in HTMLCanvasElement.prototype)) {
     throw new Error("مرورگر شما فشرده‌سازی ویدیو را پشتیبانی نمی‌کند. با کروم یا اج امتحان کنید.");

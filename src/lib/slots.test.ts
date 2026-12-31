@@ -15,12 +15,13 @@ test("only collection_00_all aggregates every product", () => {
   assert.equal(plan.collection_02_tshirts.length, 0);
 });
 
-test("a product is not repeated across sections unless reuse is allowed", () => {
+test("every ticked section shows the product (nothing is moved or hidden)", () => {
   const slots = ["collection_00_all", "scroll_showcase", "collection_01_jackets", "lookbooks"] as ProductDTO["slots"];
-  const plan = buildSlotPlan([mk("a", "jacket", { slots }), mk("b", "jacket", { slots, allowReuse: true })]);
-  assert.deepEqual(plan.scroll_showcase.map((p) => p.id), ["a", "b"]);
-  assert.deepEqual(plan.collection_01_jackets.map((p) => p.id), ["b"]);
-  assert.deepEqual(plan.lookbooks.map((p) => p.id), ["b"]);
+  const plan = buildSlotPlan([mk("a", "jacket", { slots }), mk("b", "jacket", { slots: ["collection_00_all", "lookbooks"] })]);
+  assert.deepEqual(plan.scroll_showcase.map((p) => p.id), ["a"]);
+  assert.deepEqual(plan.collection_01_jackets.map((p) => p.id), ["a"]);
+  assert.deepEqual(plan.lookbooks.map((p) => p.id), ["a", "b"]);
+  assert.deepEqual(plan.collection_00_all.map((p) => p.id), ["a", "b"]);
 });
 
 test("legacy products (no slots) keep appearing in showcase, lookbook and their category", () => {

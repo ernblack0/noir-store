@@ -497,7 +497,14 @@ export default function Storefront() {
                         </>
                       )}
                     </small>
-                    <small>{Object.values(p.stock).flatMap((s) => Object.values(s)).reduce((a, b) => a + b, 0).toLocaleString(lang === 0 ? "fa-IR" : "en-US")} {t("عدد موجود", "in stock")}</small>
+                    {(() => {
+                      const total = Object.values(p.stock).flatMap((s) => Object.values(s)).reduce((a, b) => a + b, 0);
+                      return total > 0 && total < 4 ? (
+                        <small className="card-low">🔥 {t(`فقط ${total.toLocaleString("fa-IR")} عدد باقی مانده`, `Only ${total} left`)}</small>
+                      ) : (
+                        <small>{total > 0 ? t("موجود", "In stock") : t("ناموجود", "Sold out")}</small>
+                      );
+                    })()}
                     <span className="swatches" aria-hidden="true">
                       {(p.colors.length ? p.colors : [p.color]).map(colorDef).map((c) => (
                         <i key={c.id} style={{ background: c.hex }} />

@@ -84,7 +84,7 @@ export function PosterBuilder({ open, onClose }: { open: boolean; onClose: () =>
     const id = poster.id;
     const isVideo = isVideoFile(file) || VIDEO_TYPES.includes(file.type);
     const isImage = IMAGE_TYPES.includes(file.type);
-    if (!isVideo && !isImage) return note(id, { error: "فرمت مجاز: عکس JPG/PNG/WebP یا ویدیو MP4/WebM." });
+    if (!isVideo && !isImage) return note(id, { error: "فرمت مجاز: عکس JPG/PNG/WebP یا ویدیو MP4/WebM/MOV." });
 
     try {
       note(id, { busy: true, stage: isVideo ? "فشرده‌سازی ویدیو در مرورگر…" : "فشرده‌سازی عکس…", pct: 0 });
@@ -102,7 +102,7 @@ export function PosterBuilder({ open, onClose }: { open: boolean; onClose: () =>
           : await compressVideo(file, {
               maxDim: 1600,
               fps: 26,
-              bitrate: 2_000_000,
+              bitrate: 1_600_000,
               maxSeconds: 30,
               onProgress: (r) => note(id, { busy: true, stage: `فشرده‌سازی ویدیو… ${Math.round(r * 100)}٪`, pct: r }),
             });
@@ -131,7 +131,7 @@ export function PosterBuilder({ open, onClose }: { open: boolean; onClose: () =>
         const thumb = await videoStill(upload, 0.4, 960);
         patch(id, { mediaType: "video", mediaUrl: url, posterThumbnail: thumb || poster.posterThumbnail, srcSet: "" });
         const saved = formatMB(upload.size);
-        note(id, { warning: `ویدیو فشرده و ذخیره شد (${saved}). در بالای صفحه اصلی پخش می‌شود.` });
+        note(id, { warning: `ویدیو آماده شد ✓ حجم نهایی ${saved} — در بالای صفحه اصلی پخش می‌شود.` });
       } else {
         patch(id, { mediaType: "image", mediaUrl: url, posterThumbnail: "", srcSet: "" });
         note(id, {});
@@ -279,7 +279,7 @@ export function PosterBuilder({ open, onClose }: { open: boolean; onClose: () =>
                   <div className="pb-empty">
                     <span aria-hidden="true">🖼</span>
                     <b>{t("عکس یا ویدیوی این پوستر را اینجا بکشید", "Drop the poster image or video here")}</b>
-                    <small>{t("عکس: تا ۲۲۰۰ پیکسل فشرده می‌شود · ویدیو: تا ۳۰ ثانیه، در مرورگر فشرده می‌شود", "Images compress to 2200px · videos trim to 30s and compress in the browser")}</small>
+                    <small>{t("عکس: تا ۲۲۰۰ پیکسل فشرده می‌شود · ویدیو: ۵ تا ۱۰ ثانیه، افقی ۱۶:۹", "Images compress to 2200px · video: 5–10s, landscape 16:9")}</small>
                   </div>
                 )}
 
@@ -305,6 +305,15 @@ export function PosterBuilder({ open, onClose }: { open: boolean; onClose: () =>
                     </button>
                   )}
                 </div>
+                <p className="pb-video-tip">
+                  <b aria-hidden="true">🎬</b>
+                  <span>
+                    {t(
+                      "راهنمای ویدیو: ۵ تا ۱۰ ثانیه کافی است (حداکثر ۳۰ ثانیه؛ بیشتر باشد خودکار بریده می‌شود) · افقی ۱۶:۹ · بدون صدا چون بی‌صدا پخش می‌شود · خودکار در مرورگر فشرده می‌شود و حجم نهایی حدود ۲ تا ۵ مگابایت می‌ماند.",
+                      "Video guide: 5–10 seconds is enough (max 30s; longer clips are trimmed) · landscape 16:9 · no audio needed because it plays muted · compressed in your browser, final size about 2–5 MB."
+                    )}
+                  </span>
+                </p>
                 {nt.error && <p className="pb-err" role="alert">{nt.error}</p>}
                 {nt.warning && !nt.error && <p className="pb-warn">{nt.warning}</p>}
               </div>
