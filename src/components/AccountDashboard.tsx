@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTilt } from "./useTilt";
 import Link from "next/link";
 import { useShop } from "./ShopProvider";
 import { AuthFlow } from "./AuthFlow";
@@ -56,6 +57,24 @@ export function AccountPanel({ onClose, onOpen, onGo }: Props) {
 }
 
 /* ------------------------------------------------------------------ */
+
+/** Counts up from 0 so the numbers feel alive when the dashboard opens. */
+function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setV(value);
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 1100);
+      setV(Math.round(value * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{format(v)}</>;
+}
 
 function Thumb({ product, name }: { product?: ProductDTO; name: string }) {
   if (product?.image) return <img src={product.image} alt="" loading="lazy" />;
@@ -177,6 +196,7 @@ function AccountDashboard({ user, onClose, onOpen, onGo }: { user: SessionUser }
   const [tab, setTab] = useState<Tab>("overview");
   const [orders, setOrders] = useState<OrderDTO[] | null>(null);
   const [openCode, setOpenCode] = useState<string | null>(null);
+  const heroRef = useTilt<HTMLElement>(5);
 
   useEffect(() => {
     let alive = true;
@@ -217,7 +237,7 @@ function AccountDashboard({ user, onClose, onOpen, onGo }: { user: SessionUser }
 
   return (
     <div className="ad">
-      <section className="ad-hero">
+      <section className="ad-hero" ref={heroRef}>
         <span className="ad-orb" aria-hidden="true" />
         <span className="ad-mark" aria-hidden="true">
           NOIR
@@ -237,20 +257,20 @@ function AccountDashboard({ user, onClose, onOpen, onGo }: { user: SessionUser }
 
       <div className="ad-stats">
         <button type="button" onClick={() => setTab("orders")}>
-          <b>{orders ? nf(orders.length) : "…"}</b>
+          <b>{orders ? <CountUp value={orders.length} format={nf} /> : "…"}</b>
           <small>{t("سفارش", "Orders")}</small>
         </button>
         <button type="button" onClick={() => setTab("wishlist")}>
-          <b>{nf(favProducts.length)}</b>
+          <b><CountUp value={favProducts.length} format={nf} /></b>
           <small>{t("علاقه‌مندی", "Saved")}</small>
         </button>
         <button type="button" onClick={() => onOpen("bag")}>
-          <b>{nf(bagCount)}</b>
+          <b><CountUp value={bagCount} format={nf} /></b>
           <small>{t("سبد خرید", "In bag")}</small>
         </button>
         <div className="ad-spent">
           <small>{t("مجموع خریدها", "Total purchases")}</small>
-          <b>{toman(spent, lang)}</b>
+          <b>{orders ? <CountUp value={spent} format={(n) => toman(n, lang)} /> : "…"}</b>
         </div>
       </div>
 

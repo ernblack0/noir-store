@@ -1,15 +1,16 @@
 "use client";
 
 import { AccountPanel } from "./AccountDashboard";
-import { manualColors } from "@/lib/constants";
-import { Showcase } from "./Showcase";
+import { HeroPosters } from "./HeroPosters";
+import { ScrollShowcase } from "./ScrollShowcase";
+import { PosterBuilder } from "./PosterBuilder";
+import { SLOT_META, buildSlotPlan, type SlotKey, type SlotPlan } from "@/lib/slots";
 import { smartSearch, suggest } from "@/lib/search";
 import { PhotoNav } from "./PhotoNav";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useShop } from "./ShopProvider";
-import { HeroWave } from "./HeroWave";
 import { Icon } from "./Icon";
 import { BagDrawer, colorHex, colorName } from "./BagDrawer";
 import { api } from "@/lib/client";
@@ -61,16 +62,105 @@ function ProductImage({ product, alt, className }: { product: ProductDTO; alt?: 
   );
 }
 
+/**
+ * Lightweight product video on cards: the video has preload="none", so nothing is downloaded
+ * until a visitor hovers the card (desktop) or taps the small play button (touch).
+ */
+function CardVideo({ product, t }: { product: ProductDTO; t: (fa: string, en: string) => string }) {
+  const vid = product.videos?.[0] ?? "";
+  const [playing, setPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!vid) return;
+    const card = wrapRef.current?.closest(".card");
+    const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!card || !canHover) return;
+    const enter = () => setPlaying(true);
+    const leave = () => setPlaying(false);
+    card.addEventListener("pointerenter", enter);
+    card.addEventListener("pointerleave", leave);
+    return () => {
+      card.removeEventListener("pointerenter", enter);
+      card.removeEventListener("pointerleave", leave);
+    };
+  }, [vid]);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (playing) {
+      v.currentTime = 0;
+      v.play()?.catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [playing, vid]);
+
+  if (!vid) return null;
+  return (
+    <>
+      <video
+        ref={videoRef}
+        className="p-video"
+        data-on={playing ? "1" : undefined}
+        src={playing ? vid : undefined}
+        poster={product.image ?? undefined}
+        muted
+        loop
+        playsInline
+        preload="none"
+        aria-hidden="true"
+      />
+      <span ref={wrapRef} className="card-video-wrap">
+        <button
+          type="button"
+          className="card-video-btn"
+          aria-pressed={playing}
+          aria-label={playing ? t("توقف ویدیو", "Pause video") : t("پخش ویدیو", "Play video")}
+          onClick={(e) => {
+            e.stopPropagation();
+            setPlaying((x) => !x);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <i aria-hidden="true">{playing ? "❚❚" : "▶"}</i>
+          <small>{t("ویدیو", "Video")}</small>
+        </button>
+      </span>
+    </>
+  );
+}
+
 export default function Storefront() {
   const shop = useShop();
   const router = useRouter();
   const { lang, t, products, categories, settings, user, cart, favorites, theme, toggleTheme, setLang, toggleFavorite, addToCart } = shop;
 
-  const [kind, setKind] = useState("all");
-  const [index, setIndex] = useState(0);
+  const [gridSlot, setGridSlot] = useState<SlotKey>("collection_00_all");
+  const [added, setAdded] = useState<string | null>(null);
+  const [builder, setBuilder] = useState(false);
+  const plan = useMemo(() => buildSlotPlan(products), [products]);
+  const gridItems = gridSlot === "collection_00_all" ? products : plan[gridSlot as keyof SlotPlan] ?? [];
+  const quickAdd = (p: ProductDTO) => {
+    for (const c of p.colors) {
+      for (const sz of SIZES) {
+        if (shop.stockOf(p.id, c, sz) > 0) {
+          if (addToCart(p.id, c, sz)) {
+            setAdded(p.id);
+            window.setTimeout(() => setAdded((x) => (x === p.id ? null : x)), 1300);
+          }
+          return;
+        }
+      }
+    }
+  };
+  const openSlot = (slot: SlotKey) => {
+    setGridSlot(slot);
+    document.getElementById("best")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [photo, setPhoto] = useState({ id: "", i: 0 });
-  const [colorsSel, setColorsSel] = useState<Record<string, string>>({});
-  const [size, setSize] = useState<string>("L");
   const [panel, setPanel] = useState<Panel>("");
   const [query, setQuery] = useState("");
   const [promoIndex, setPromoIndex] = useState(0);
@@ -154,34 +244,14 @@ export default function Storefront() {
     };
   }, []);
 
-  const [sold, setSold] = useState<Record<string, number>>({});
-  useEffect(() => {
-    fetch("/api/bestsellers").then((r) => r.json()).then((j) => setSold((j.data ?? j).sold ?? {})).catch(() => {});
-  }, []);
-  const filtered = useMemo(() => {
-    const inStock = products.filter((p) => (kind === "all" || p.kind === kind) && Object.values(p.stock).some((s) => Object.values(s).some((q) => q > 0)));
-    const best = inStock.filter((p) => sold[p.id]).sort((a, b) => sold[b.id] - sold[a.id]);
-    return (best.length ? best : inStock).slice(0, 10);
-  }, [products, kind, sold]);
-  const current = filtered.length ? filtered[index % filtered.length] : null;
-  const next = filtered.length > 1 ? filtered[(index + 1) % filtered.length] : null;
-
-  useEffect(() => {
-    if (index >= filtered.length) setIndex(0);
-  }, [filtered.length, index]);
-
-  const currentColor = current ? (current.colors.includes(colorsSel[current.id] ?? "") ? colorsSel[current.id] : manualColors(current.colors)[0] ?? current.color) : "";
-  const currentStock = current ? shop.stockOf(current.id, currentColor, size) : 0;
-
   const goTo = (product: ProductDTO, closePanel = true) => {
     if (closePanel) setPanel("");
     router.push(`/product/${product.id}`);
   };
 
-  const selectCategory = (key: string, scroll = false) => {
-    setKind(key);
-    setIndex(0);
-    if (scroll) document.getElementById("shop")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const showAllProducts = () => {
+    setGridSlot("collection_00_all");
+    document.getElementById("best")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const searchResults = useMemo(() => {
@@ -192,10 +262,6 @@ export default function Storefront() {
 
   const cartQty = cart.reduce((sum, i) => sum + i.qty, 0);
   const promo = settings.promos[promoIndex % settings.promos.length];
-  const activeCategories = categories.filter((c) => products.some((p) => p.kind === c.key));
-
-  const heroTitle = lang === 0 ? "کالکشن مردانه NOIR" : "The NOIR menswear collection";
-
   return (
     <main>
       <i className="progress" aria-hidden="true" />
@@ -230,26 +296,11 @@ export default function Storefront() {
         </nav>
       </header>
 
-      {/* ============ HERO ============ */}
-      <section className="hero" aria-label={heroTitle}>
-        <div className="pin">
-          <span className="tag" dir="ltr">
-            NOIR
-            <br />
-            ATELIER
-            <br />
-            MENSWEAR
-          </span>
-          <span className="new" dir="ltr">
-            NEW SEASON
-            <br />
-            2026 / 1405
-          </span>
-          <h1 aria-label="NOIR">NOIR</h1>
-          <HeroWave />
-          <p className="hint">{t("برای دیدن کالکشن اسکرول کن ↓", "Scroll to explore ↓")}</p>
-        </div>
-      </section>
+      {/* ============ HERO: 5-poster campaign stage ============ */}
+      <HeroPosters />
+
+      {/* ============ ANIMATED PRODUCT SCROLL SHOWCASE (slot: scroll_showcase) ============ */}
+      <ScrollShowcase items={plan.scroll_showcase} onOpen={goTo} onAdded={() => setPanel("bag")} />
 
       {promo && (
         <section className="noir-promo-strip" aria-label={t("تبلیغات و پیشنهادهای NOIR", "NOIR offers")}>
@@ -283,7 +334,7 @@ export default function Storefront() {
           <a className="buy" href="#shop">
             {t("خرید", "Shop now")}
           </a>
-          <a className="ghost" href="#cats">
+          <a className="ghost" href="#noir-editorial-collections">
             {t("کالکشن جدید", "Explore new in")}
           </a>
         </div>
@@ -293,127 +344,6 @@ export default function Storefront() {
         <div>{"NEW SEASON ✦ NOIR ✦ LEATHER ✦ TAILORING ✦ ".repeat(6)}</div>
       </div>
 
-      {/* ============ CATEGORIES ============ */}
-      <section id="cats" className="cats">
-        <small>{t("کالکشن‌ها", "Collections")}</small>
-        <h2>{t("دسته‌بندی محصولات", "Shop by category")}</h2>
-        {activeCategories.length ? (
-          <div>
-            {activeCategories.map((cat, i) => {
-              const cover = products.find((p) => p.kind === cat.key && p.image);
-              const count = products.filter((p) => p.kind === cat.key).length;
-              return (
-                <button
-                  key={cat.key}
-                  aria-pressed={kind === cat.key}
-                  onClick={() => selectCategory(cat.key, true)}
-                  style={{ ["--cat-tone" as string]: COLORS[(i + 2) % COLORS.length].hex }}
-                >
-                  <span>
-                    <em>0{i + 1}</em>
-                    <b>{pick(cat.name, lang)}</b>
-                    <small>
-                      {count.toLocaleString(lang === 0 ? "fa-IR" : "en-US")} {t("مدل", "styles")} ←
-                    </small>
-                  </span>
-                  {cover?.image ? (
-                    <img className="cat-img" src={cover.image} alt={pick(cat.name, lang)} loading="lazy" />
-                  ) : (
-                    <span className="cat-placeholder" aria-hidden="true">
-                      {pick(cat.name, lang).slice(0, 2)}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="empty-note">{t("به‌زودی محصولات اضافه می‌شوند.", "Products will be added soon.")}</p>
-        )}
-      </section>
-
-      {/* ============ SHOP STAGE ============ */}
-      <section id="shop" style={current ? { background: `color-mix(in srgb, ${colorHex(currentColor)} 20%, var(--bg))` } : undefined}>
-        <div className="tabs" role="tablist" aria-label={t("فیلتر دسته‌بندی", "Category filter")}>
-          <button aria-pressed={kind === "all"} onClick={() => selectCategory("all")}>
-            {t("همه", "All")}
-          </button>
-          {categories.map((cat) => (
-            <button key={cat.key} aria-pressed={kind === cat.key} onClick={() => selectCategory(cat.key)}>
-              {pick(cat.name, lang)}
-            </button>
-          ))}
-        </div>
-
-        {!current ? (
-          <div className="stage-empty">
-            <b>NOIR</b>
-            <p>{t("هنوز محصولی در این دسته ثبت نشده است.", "No products in this category yet.")}</p>
-            <Link className="buy" href="/admin">
-              {t("افزودن محصول از پنل مدیریت", "Add products in the admin panel")}
-            </Link>
-          </div>
-        ) : (
-          <>
-            <Showcase key={kind} items={filtered} onIndex={setIndex} onOpen={goTo} word={colorName(currentColor, lang) || "NOIR"} tint={colorDef(currentColor).hex}>
-            <div className="panel">
-              <div className="p-info">
-                <h2>
-                  <Link href={`/product/${current.id}`}>{pick(current.name, lang)} ›</Link>
-                </h2>
-                <p>
-                  {current.brand} · {pick(current.info, lang) || pick(categories.find((c) => c.key === current.kind)?.name, lang)}
-                </p>
-                <strong>{toman(current.price, lang)}</strong>
-              </div>
-              <div className="p-opts">
-                <div className="p-colors" role="group" aria-label={t("انتخاب رنگ", "Choose color")}>
-                  {manualColors(current.colors).map(colorDef).map((c) => (
-                    <button
-                      key={c.id}
-                      className="dot"
-                      aria-label={pick(c.name, lang)}
-                      aria-pressed={c.id === currentColor}
-                      style={{ background: c.hex }}
-                      onClick={() => setColorsSel({ ...colorsSel, [current.id]: c.id })}
-                    />
-                  ))}
-                </div>
-                <div className="p-sizes" role="group" aria-label={t("انتخاب سایز", "Choose size")}>
-                  {SIZES.map((s) => (
-                    <button key={s} aria-pressed={s === size} onClick={() => setSize(s)}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                <small>
-                  {t("موجودی", "In stock")}: {currentStock.toLocaleString(lang === 0 ? "fa-IR" : "en-US")}
-                </small>
-              </div>
-              <div className="p-actions">
-                <button
-                  className="buy"
-                  disabled={!currentStock}
-                  onClick={() => {
-                    if (addToCart(current.id, currentColor, size)) setPanel("bag");
-                  }}
-                >
-                  {currentStock ? t("افزودن به سبد", "Add to bag") : t("ناموجود", "Sold out")}
-                </button>
-                <button
-                  aria-label={t("افزودن به علاقه‌مندی‌ها", "Add to wishlist")}
-                  aria-pressed={favorites.includes(current.id)}
-                  onClick={() => toggleFavorite(current.id)}
-                >
-                  <Icon n="heart" />
-                </button>
-              </div>
-            </div>
-            </Showcase>
-          </>
-        )}
-      </section>
-
       {/* ============ EDITORIAL COLLECTIONS ============ */}
       <section id="noir-editorial-collections" className="noir-editorial-collections">
         <div className="noir-collection-head">
@@ -422,54 +352,61 @@ export default function Storefront() {
             <h2>{t("لباس‌هایی برای ماندن، نه فقط دیده‌شدن.", "Clothes made to last, not just to be seen.")}</h2>
             <p>{t("کالکشن‌ها را بر اساس فرم، بافت و حال‌وهوای استایل خودت کشف کن.", "Explore the collections by shape, texture and mood.")}</p>
           </div>
-          <button className="noir-text-link" onClick={() => selectCategory("all", true)}>
+          <button className="noir-text-link" onClick={() => showAllProducts}>
             {t("مشاهده تمام محصولات", "View all products")} <span>↗</span>
           </button>
         </div>
         <div className="noir-collection-grid">
-          <button className="noir-collection-card noir-collection-all" onClick={() => selectCategory("all", true)}>
-            <span className="noir-card-index">00 / THE COMPLETE EDIT</span>
-            <div>
-              <small>THE NOIR WARDROBE</small>
-              <h3>{t("انتخابی برای هر لحظه", "A pick for every moment")}</h3>
-              <b>
-                {t("تمام محصولات NOIR", "All NOIR products")} <i>↗</i>
-              </b>
-            </div>
-          </button>
-          {categories.slice(0, 3).map((cat, i) => (
-            <button
-              key={cat.key}
-              className={`noir-collection-card ${["noir-collection-feature", "noir-collection-tee", "noir-collection-trouser"][i]}`}
-              onClick={() => selectCategory(cat.key, true)}
-            >
-              <span className="noir-card-index">0{i + 1} / {pick(cat.name, 1).toUpperCase()}</span>
-              <div>
-                <small>NOIR COLLECTION</small>
-                <h3>{pick(cat.name, lang)}</h3>
-                <b>
-                  {t(`کالکشن ${pick(cat.name, 0)}`, `${pick(cat.name, 1)} collection`)} <i>↗</i>
-                </b>
-              </div>
-            </button>
-          ))}
+          {(["collection_00_all", "collection_01_jackets", "collection_02_tshirts", "collection_03_trousers"] as SlotKey[]).map((slot, k) => {
+            const meta = SLOT_META[slot];
+            const list = slot === "collection_00_all" ? products : plan[slot as keyof SlotPlan];
+            const cover = list.find((x) => x.image);
+            return (
+              <button
+                key={slot}
+                className={`noir-collection-card ${["noir-collection-all", "noir-collection-feature", "noir-collection-tee", "noir-collection-trouser"][k]}`}
+                aria-pressed={gridSlot === slot}
+                onClick={() => openSlot(slot)}
+              >
+                <span className="noir-card-index" dir="ltr">{meta.code}</span>
+                {cover?.image && <img className="noir-card-cover" src={cover.image} alt="" loading="lazy" decoding="async" />}
+                <div>
+                  <small>{slot === "collection_00_all" ? "THE NOIR WARDROBE" : "NOIR COLLECTION"}</small>
+                  <h3>{lang === 0 ? meta.fa : meta.en}</h3>
+                  <b>
+                    {list.length.toLocaleString(lang === 0 ? "fa-IR" : "en-US")} {t("مدل", "styles")} <i>↗</i>
+                  </b>
+                </div>
+              </button>
+            );
+          })}
         </div>
         <div className="noir-collection-footer">
           <span>CURATED BY NOIR ATELIER</span>
           <strong>{t("کمتر، بهتر، ماندگارتر.", "Less, better, lasting.")}</strong>
-          <button className="noir-text-link" onClick={() => selectCategory("all", true)}>
+          <button className="noir-text-link" onClick={() => showAllProducts}>
             {t("اکنون کشف کن", "Discover now")} <span>→</span>
           </button>
         </div>
+        {plan.atelier_curated.length > 0 && (
+          <div className="noir-curated" aria-label="CURATED BY NOIR ATELIER">
+            {plan.atelier_curated.slice(0, 4).map((p) => (
+              <button key={p.id} onClick={() => goTo(p)} aria-label={pick(p.name, lang)}>
+                <ProductImage product={p} alt={pick(p.name, lang)} />
+                <span>{pick(p.name, lang)}<b className="price">{toman(p.price, lang)}</b></span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* ============ LOOKBOOK ============ */}
-      {!!products.length && (
+      {!!plan.lookbooks.length && (
         <section className="look">
           <small>{t("لوک‌بوک", "Lookbook")}</small>
           <h2>{t("ورق بزنید", "Swipe the looks")}</h2>
           <div>
-            {products.map((p, i) => (
+            {plan.lookbooks.map((p, i) => (
               <button key={p.id} onClick={() => goTo(p)} aria-label={pick(p.name, lang)}>
                 <figure>
                   <em>0{i + 1}</em>
@@ -506,23 +443,34 @@ export default function Storefront() {
       <section className="best" id="best">
         <small>{t("انتخاب ما", "Our picks")}</small>
         <h2>{t("محصولات NOIR", "NOIR products")}</h2>
-        <div className="tabs">
-          <button aria-pressed={kind === "all"} onClick={() => selectCategory("all")}>
-            {t("همه", "All")}
-          </button>
-          {categories.map((cat) => (
-            <button key={cat.key} aria-pressed={kind === cat.key} onClick={() => selectCategory(cat.key)}>
-              {pick(cat.name, lang)}
+        <div className="tabs" role="tablist" aria-label={t("فیلتر کالکشن", "Collection filter")}>
+          {(["collection_00_all", "collection_01_jackets", "collection_02_tshirts", "collection_03_trousers"] as SlotKey[]).map((slot) => (
+            <button key={slot} aria-pressed={gridSlot === slot} onClick={() => setGridSlot(slot)}>
+              {slot === "collection_00_all" ? t("همه", "All") : lang === 0 ? SLOT_META[slot].fa : SLOT_META[slot].en}
             </button>
           ))}
         </div>
-        {filtered.length ? (
+        {gridItems.length ? (
           <div className="grid">
-            {filtered.map((p) => (
+            {gridItems.map((p) => (
               <article className="card" key={p.id}>
-                <button className="pic" onClick={() => goTo(p)} aria-label={pick(p.name, lang)}>
+                <div
+                  className="pic"
+                  role="button"
+                  tabIndex={0}
+                  data-video={p.videos?.length ? "1" : undefined}
+                  aria-label={pick(p.name, lang)}
+                  onClick={() => goTo(p)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      goTo(p);
+                    }
+                  }}
+                >
                   <ProductImage product={p} alt={pick(p.name, lang)} />
-                </button>
+                  <CardVideo product={p} t={t} />
+                </div>
                 <button
                   className="like"
                   aria-label={t("افزودن به علاقه‌مندی‌ها", "Add to wishlist")}
@@ -534,16 +482,30 @@ export default function Storefront() {
                 <div>
                   <span>
                     <b>{pick(p.name, lang)}</b>
-                    <small>{toman(p.price, lang)}</small>
+                    <small className="price">{toman(p.price, lang)}</small>
+                    <small className="card-rating">
+                      {p.rating && p.rating.count > 0 ? (
+                        <>
+                          <i aria-hidden="true">★</i>
+                          <b>{p.rating.avg.toLocaleString(lang === 0 ? "fa-IR" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>
+                          <em>({p.rating.count.toLocaleString(lang === 0 ? "fa-IR" : "en-US")} {t("نظر", "reviews")})</em>
+                        </>
+                      ) : (
+                        <>
+                          <i className="off" aria-hidden="true">☆</i>
+                          <em>{t("بدون نظر", "No reviews")}</em>
+                        </>
+                      )}
+                    </small>
                     <small>{Object.values(p.stock).flatMap((s) => Object.values(s)).reduce((a, b) => a + b, 0).toLocaleString(lang === 0 ? "fa-IR" : "en-US")} {t("عدد موجود", "in stock")}</small>
                     <span className="swatches" aria-hidden="true">
-                      {manualColors(p.colors).map(colorDef).map((c) => (
+                      {(p.colors.length ? p.colors : [p.color]).map(colorDef).map((c) => (
                         <i key={c.id} style={{ background: c.hex }} />
                       ))}
                     </span>
                   </span>
-                  <button className="go" aria-label={t("مشاهده", "View")} onClick={() => goTo(p)}>
-                    +
+                  <button className="go" data-done={added === p.id ? "1" : undefined} aria-label={t("افزودن سریع به سبد", "Quick add to bag")} onClick={() => quickAdd(p)}>
+                    {added === p.id ? "✓" : "+"}
                   </button>
                 </div>
               </article>
@@ -553,6 +515,13 @@ export default function Storefront() {
           <p className="empty-note">{t("محصولی برای نمایش وجود ندارد.", "There are no products to show.")}</p>
         )}
       </section>
+
+      {user?.role === "admin" && (
+        <button type="button" className="pb-open" onClick={() => setBuilder(true)}>
+          <Icon n="plus" /> {t("پوسترساز هیرو", "Hero poster builder")}
+        </button>
+      )}
+      <PosterBuilder open={builder} onClose={() => setBuilder(false)} />
 
       {/* ============ FOOTER ============ */}
       <footer>

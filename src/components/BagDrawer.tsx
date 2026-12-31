@@ -13,7 +13,6 @@ export function colorHex(id: string): string {
 }
 
 export function colorName(id: string, lang: 0 | 1): string {
-  if (!id.startsWith("#")) return "";
   const c = colorDef(id);
   return c ? pick(c.name, lang) : id;
 }
@@ -57,6 +56,7 @@ export function BagDrawer({ open, onClose, onNeedAccount }: { open: boolean; onC
     .filter((x): x is { item: (typeof cart)[number]; product: NonNullable<(typeof products)[number]> } => Boolean(x.product));
   const total = lines.reduce((sum, { item, product }) => sum + product.price * item.qty, 0);
   const count = lines.reduce((sum, l) => sum + l.item.qty, 0);
+  const n = (x: number) => x.toLocaleString(lang === 0 ? "fa-IR" : "en-US");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,33 +81,220 @@ export function BagDrawer({ open, onClose, onNeedAccount }: { open: boolean; onC
 
   return (
     <>
-      <div className="shade" onClick={onClose} />
+      <div className="shade bag-shade" onClick={onClose} />
       <aside role="dialog" aria-modal="true" aria-label={t("سبد خرید", "Bag")} className="bag-panel">
-        <button aria-label={t("بستن", "Close")} onClick={onClose}>
-          <Icon n="close" />
-        </button>
-        <h2>{t("سبد خرید", "Bag")}</h2>
+        <div className="bag-head">
+          <div>
+            <small>NOIR · BAG</small>
+            <h2>
+              {t("سبد خرید", "Your bag")}
+              {!placed && count > 0 && <em>{n(count)} {t("قلم", "item(s)")}</em>}
+            </h2>
+          </div>
+          <button className="bag-close" type="button" aria-label={t("بستن", "Close")} onClick={onClose}>
+            <Icon n="close" />
+          </button>
+        </div>
 
-        {placed ? (
-          <div className="order-success">
-            <i>
-              <Icon n="check" />
-            </i>
-            <b>{t("سفارش شما ثبت شد", "Your order is placed")}</b>
-            <p>
-              {t("کد پیگیری سفارش:", "Tracking code:")} <strong dir="ltr">{placed.code}</strong>
-            </p>
-            <p>
-              {t("مبلغ کل:", "Total:")} <strong>{toman(placed.total, lang)}</strong>
-            </p>
-            <small>
-              {t(
-                "همکاران ما برای هماهنگی ارسال با شما تماس می‌گیرند. کد پیگیری را نزد خود نگه دارید.",
-                "Our team will call you to arrange delivery. Keep your tracking code."
+        <div className="bag-scroll">
+          {placed ? (
+            <div className="order-success">
+              <i>
+                <Icon n="check" />
+              </i>
+              <b>{t("سفارش شما ثبت شد", "Your order is placed")}</b>
+              <small>
+                {t(
+                  "همکاران ما برای هماهنگی ارسال با شما تماس می‌گیرند. کد پیگیری را نزد خود نگه دارید.",
+                  "Our team will call you to arrange delivery. Keep your tracking code."
+                )}
+              </small>
+              <dl className="os-facts">
+                <div>
+                  <dt>{t("کد پیگیری سفارش", "Tracking code")}</dt>
+                  <dd dir="ltr">{placed.code}</dd>
+                </div>
+                <div>
+                  <dt>{t("مبلغ کل", "Total")}</dt>
+                  <dd>{toman(placed.total, lang)}</dd>
+                </div>
+              </dl>
+            </div>
+          ) : !lines.length ? (
+            <div className="bag-empty">
+              <i>
+                <Icon n="bag" />
+              </i>
+              <b>{t("سبد خرید شما خالی است.", "Your bag is empty.")}</b>
+              <small>{t("از فروشگاه محصولی انتخاب کنید و به سبد اضافه کنید.", "Pick a product from the shop and add it to your bag.")}</small>
+            </div>
+          ) : (
+            <>
+              <section className="bag-step">
+                <div className="bag-step-head">
+                  <i>۱</i>
+                  <h3>{t("اقلام سبد", "Bag items")}</h3>
+                </div>
+                <div className="bag-lines">
+                  {lines.map(({ item, product }, index) => {
+                    const available = stockOf(item.id, item.color, item.size);
+                    return (
+                      <article className="bag-line" key={`${item.id}-${item.color}-${item.size}`}>
+                        <Link href={`/product/${product.id}`} className="bag-thumb" onClick={onClose}>
+                          {product.image ? (
+                            <img src={product.image} alt={pick(product.name, lang)} loading="lazy" />
+                          ) : (
+                            <span className="media-fallback" aria-hidden="true">
+                              NOIR
+                            </span>
+                          )}
+                        </Link>
+                        <div className="bag-meta">
+                          <div className="bag-meta-top">
+                            <b>{pick(product.name, lang)}</b>
+                            <span className="bag-price">{toman(product.price * item.qty, lang)}</span>
+                          </div>
+                          <small>
+                            {colorName(item.color, lang) && `${colorName(item.color, lang)} · `}{t("سایز", "Size")} {item.size}
+                          </small>
+                          <div className="qty-row">
+                            <button type="button" aria-label={t("کاهش", "Decrease")} onClick={() => updateQty(index, item.qty - 1)}>
+                              −
+                            </button>
+                            <span aria-live="polite">{item.qty}</span>
+                            <button
+                              type="button"
+                              aria-label={t("افزایش", "Increase")}
+                              disabled={item.qty >= Math.min(available, 20)}
+                              onClick={() => updateQty(index, item.qty + 1)}
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              className="bag-remove"
+                              aria-label={t("حذف از سبد", "Remove")}
+                              onClick={() => removeFromCart(index)}
+                            >
+                              <Icon n="trash" />
+                            </button>
+                          </div>
+                          {available < item.qty && (
+                            <small className="warn">{t(`فقط ${available} عدد موجود است.`, `Only ${available} left.`)}</small>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {!user ? (
+                <section className="bag-step">
+                  <div className="bag-step-head">
+                    <i>۲</i>
+                    <h3>{t("ثبت سفارش", "Place the order")}</h3>
+                  </div>
+                  <div className="checkout-note">
+                    <p>{t("برای ثبت سفارش ابتدا وارد حساب کاربری شوید.", "Please sign in to place your order.")}</p>
+                  </div>
+                </section>
+              ) : (
+                <section className="bag-step">
+                  <div className="bag-step-head">
+                    <i>۲</i>
+                    <h3>{t("اطلاعات ارسال", "Delivery details")}</h3>
+                  </div>
+                  <form id="bag-checkout" className="checkout-form" onSubmit={submit}>
+                    <div className="checkout-grid">
+                      <label>
+                        <span>{t("نام و نام خانوادگی", "Full name")}</span>
+                        <input
+                          required
+                          minLength={3}
+                          maxLength={80}
+                          autoComplete="name"
+                          placeholder={t("مثلاً علی رضایی", "e.g. Ali Rezaei")}
+                          value={form.fullName}
+                          onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        <span>{t("شماره موبایل", "Mobile")}</span>
+                        <input
+                          required
+                          dir="ltr"
+                          inputMode="numeric"
+                          autoComplete="tel"
+                          pattern="09[0-9]{9}"
+                          placeholder="09xxxxxxxxx"
+                          value={form.phone}
+                          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        <span>{t("شهر", "City")}</span>
+                        <input
+                          required
+                          minLength={2}
+                          maxLength={60}
+                          placeholder={t("مثلاً تهران", "e.g. Tehran")}
+                          value={form.city}
+                          onChange={(e) => setForm({ ...form, city: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        <span>{t("کد پستی (اختیاری)", "Postal code (optional)")}</span>
+                        <input
+                          dir="ltr"
+                          inputMode="numeric"
+                          maxLength={10}
+                          placeholder="1234567890"
+                          value={form.postalCode}
+                          onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      <span>{t("نشانی کامل پستی", "Full delivery address")}</span>
+                      <textarea
+                        required
+                        rows={3}
+                        minLength={10}
+                        maxLength={400}
+                        autoComplete="street-address"
+                        placeholder={t("خیابان، کوچه، پلاک، واحد", "Street, alley, number, unit")}
+                        value={form.address}
+                        onChange={(e) => setForm({ ...form, address: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <span>{t("توضیح بیشتر (اختیاری)", "Extra note (optional)")}</span>
+                      <input
+                        maxLength={300}
+                        placeholder={t("مثلاً ساعت مناسب تحویل", "e.g. best time to deliver")}
+                        value={form.note}
+                        onChange={(e) => setForm({ ...form, note: e.target.value })}
+                      />
+                    </label>
+                    <small>
+                      {t(
+                        "پس از ثبت سفارش، همکاران ما برای هماهنگی پرداخت و ارسال تماس می‌گیرند.",
+                        "After you place the order, our team calls you to arrange payment and delivery."
+                      )}
+                    </small>
+                  </form>
+                </section>
               )}
-            </small>
+            </>
+          )}
+        </div>
+
+        <div className="bag-foot">
+          {placed ? (
             <button
               className="buy"
+              type="button"
               onClick={() => {
                 setPlaced(null);
                 onClose();
@@ -115,149 +302,33 @@ export function BagDrawer({ open, onClose, onNeedAccount }: { open: boolean; onC
             >
               {t("ادامه خرید", "Continue shopping")}
             </button>
-          </div>
-        ) : (
-          <>
-            {!lines.length && <p className="empty-note">{t("سبد خرید شما خالی است.", "Your bag is empty.")}</p>}
-
-            {lines.map(({ item, product }, index) => {
-              const available = stockOf(item.id, item.color, item.size);
-              return (
-                <article className="bag-line" key={`${item.id}-${item.color}-${item.size}`}>
-                  <Link href={`/product/${product.id}`} className="bag-thumb" onClick={onClose}>
-                    {product.image ? (
-                      <img src={product.image} alt={pick(product.name, lang)} loading="lazy" />
-                    ) : (
-                      <span className="media-fallback" aria-hidden="true">
-                        NOIR
-                      </span>
-                    )}
-                  </Link>
-                  <div className="bag-meta">
-                    <b>{pick(product.name, lang)}</b>
-                    <small>
-                      {item.color.startsWith("#") && `${colorName(item.color, lang)} · `}{t("سایز", "Size")} {item.size}
-                    </small>
-                    <div className="bag-price">
-                      <span>{toman(product.price * item.qty, lang)}</span>
-                    </div>
-                    <div className="qty-row">
-                      <button type="button" aria-label={t("کاهش", "Decrease")} onClick={() => updateQty(index, item.qty - 1)}>
-                        −
-                      </button>
-                      <span aria-live="polite">{item.qty}</span>
-                      <button
-                        type="button"
-                        aria-label={t("افزایش", "Increase")}
-                        disabled={item.qty >= Math.min(available, 20)}
-                        onClick={() => updateQty(index, item.qty + 1)}
-                      >
-                        +
-                      </button>
-                      <button
-                        type="button"
-                        className="bag-remove"
-                        aria-label={t("حذف از سبد", "Remove")}
-                        onClick={() => removeFromCart(index)}
-                      >
-                        <Icon n="trash" />
-                      </button>
-                    </div>
-                    {available < item.qty && (
-                      <small className="warn">{t(`فقط ${available} عدد موجود است.`, `Only ${available} left.`)}</small>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-
-            {!!lines.length && (
-              <>
-                <div className="bag-total">
-                  <span>{t(`جمع ${count} قلم`, `${count} item(s)`)}</span>
-                  <strong>{toman(total, lang)}</strong>
-                </div>
-
-                {!user ? (
-                  <div className="checkout-note">
-                    <p>{t("برای ثبت سفارش ابتدا وارد حساب کاربری شوید.", "Please sign in to place your order.")}</p>
-                    <button className="buy" type="button" onClick={onNeedAccount}>
-                      {t("ورود / ثبت‌نام", "Sign in / Register")}
-                    </button>
-                  </div>
-                ) : (
-                  <form className="checkout-form" onSubmit={submit}>
-                    <h3>{t("اطلاعات ارسال", "Delivery details")}</h3>
-                    <div className="checkout-grid">
-                      <input
-                        required
-                        minLength={3}
-                        maxLength={80}
-                        placeholder={t("نام و نام خانوادگی", "Full name")}
-                        value={form.fullName}
-                        onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                      />
-                      <input
-                        required
-                        dir="ltr"
-                        inputMode="numeric"
-                        pattern="09[0-9]{9}"
-                        placeholder={t("شماره موبایل (۰۹...)", "Mobile (09...)")}
-                        value={form.phone}
-                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      />
-                      <input
-                        required
-                        minLength={2}
-                        maxLength={60}
-                        placeholder={t("شهر", "City")}
-                        value={form.city}
-                        onChange={(e) => setForm({ ...form, city: e.target.value })}
-                      />
-                      <input
-                        dir="ltr"
-                        inputMode="numeric"
-                        maxLength={10}
-                        placeholder={t("کد پستی (اختیاری)", "Postal code (optional)")}
-                        value={form.postalCode}
-                        onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
-                      />
-                    </div>
-                    <textarea
-                      required
-                      rows={3}
-                      minLength={10}
-                      maxLength={400}
-                      placeholder={t("نشانی کامل پستی", "Full delivery address")}
-                      value={form.address}
-                      onChange={(e) => setForm({ ...form, address: e.target.value })}
-                    />
-                    <input
-                      maxLength={300}
-                      placeholder={t("توضیح بیشتر (اختیاری)", "Extra note (optional)")}
-                      value={form.note}
-                      onChange={(e) => setForm({ ...form, note: e.target.value })}
-                    />
-                    <small>
-                      {t(
-                        "پس از ثبت سفارش، همکاران ما برای هماهنگی پرداخت و ارسال تماس می‌گیرند.",
-                        "After you place the order, our team calls you to arrange payment and delivery."
-                      )}
-                    </small>
-                    {error && (
-                      <p className="form-error" role="alert">
-                        {error}
-                      </p>
-                    )}
-                    <button className="buy" disabled={busy}>
-                      {busy ? t("در حال ثبت…", "Placing order…") : t("ثبت سفارش", "Place order")}
-                    </button>
-                  </form>
-                )}
-              </>
-            )}
-          </>
-        )}
+          ) : !lines.length ? (
+            <button className="buy" type="button" onClick={onClose}>
+              {t("بازگشت به فروشگاه", "Back to the shop")}
+            </button>
+          ) : (
+            <>
+              <div className="bag-total">
+                <span>{t(`جمع ${n(count)} قلم`, `${count} item(s)`)}</span>
+                <strong>{toman(total, lang)}</strong>
+              </div>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
+              {!user ? (
+                <button className="buy" type="button" onClick={onNeedAccount}>
+                  {t("ورود / ثبت‌نام", "Sign in / Register")}
+                </button>
+              ) : (
+                <button className="buy" type="submit" form="bag-checkout" disabled={busy}>
+                  {busy ? t("در حال ثبت…", "Placing order…") : t("ثبت سفارش", "Place order")}
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </aside>
     </>
   );

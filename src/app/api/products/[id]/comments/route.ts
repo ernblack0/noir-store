@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApiError, ok, readJson, route } from "@/lib/api";
 import { getDb } from "@/lib/mongo";
-import { getProduct, getProductComments } from "@/lib/data";
+import { clearDataCache, getProduct, getProductComments } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -29,5 +29,6 @@ export const POST = route(async (req: Request, ctx: { params: Promise<{ id: stri
     stars: body.stars,
     date: new Date(),
   });
+  clearDataCache();
   return ok(await getProductComments(id), 201);
 });

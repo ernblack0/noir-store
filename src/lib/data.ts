@@ -1,6 +1,6 @@
 import { ObjectId, type WithId, type Document } from "mongodb";
 import { getDb, ensureIndexes } from "./mongo";
-import { COLORS, colorDef, SIZES, DEFAULT_CATEGORIES, DEFAULT_SETTINGS, LOW_STOCK_THRESHOLD } from "./constants";
+import { COLORS, colorDef, SIZES, DEFAULT_CATEGORIES, DEFAULT_SETTINGS, LOW_STOCK_THRESHOLD, DEFAULT_TRYON_LIMIT } from "./constants";
 import type {
   AdminOverview,
   CategoryDTO,
@@ -73,6 +73,7 @@ export function mapProduct(doc: WithId<Document> | Document, inventory: { color:
     }
   }
   const images: string[] = Array.isArray(doc.images) ? doc.images.filter((x): x is string => typeof x === "string") : [];
+  const videos: string[] = Array.isArray(doc.videos) ? doc.videos.filter((x): x is string => typeof x === "string") : [];
   return {
     id: String(doc._id),
     kind: String(doc.kind),
@@ -88,8 +89,10 @@ export function mapProduct(doc: WithId<Document> | Document, inventory: { color:
     info: toLocalized(doc.info),
     image: images[0] ?? (typeof doc.image === "string" && doc.image ? doc.image : null),
     images,
+    ...(videos.length ? { videos } : {}),
     stock,
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : undefined,
+    ...(Array.isArray(doc.slots) ? { slots: doc.slots.map(String) as ProductDTO["slots"], allowReuse: Boolean(doc.allowReuse) } : {}),
   };
 }
 
@@ -97,9 +100,13 @@ export async function getProducts(): Promise<ProductDTO[]> {
   return cached("products", 8000, async () => {
     await ensureIndexes();
     const db = await getDb();
-    const [products, inventory] = await Promise.all([
+    const [products, inventory, ratingRows] = await Promise.all([
       db.collection("products").find({}).sort({ order: 1, createdAt: 1 }).toArray(),
       db.collection("inventory").find({}).toArray(),
+      db
+        .collection("comments")
+        .aggregate([{ $group: { _id: "$productId", avg: { $avg: "$stars" }, count: { $sum: 1 } } }])
+        .toArray(),
     ]);
     const byProduct = new Map<string, { color: string; size: string; qty: number }[]>();
     for (const row of inventory) {
@@ -107,7 +114,17 @@ export async function getProducts(): Promise<ProductDTO[]> {
       if (!byProduct.has(key)) byProduct.set(key, []);
       byProduct.get(key)!.push({ color: String(row.color), size: String(row.size), qty: Number(row.qty) || 0 });
     }
-    return products.map((p) => mapProduct(p, byProduct.get(String(p._id)) ?? []));
+    const ratings = new Map<string, { avg: number; count: number }>();
+    for (const row of ratingRows) {
+      const avg = Number(row.avg) || 0;
+      const count = Number(row.count) || 0;
+      if (count > 0) ratings.set(String(row._id), { avg: Math.round(avg * 10) / 10, count });
+    }
+    return products.map((p) => {
+      const product = mapProduct(p, byProduct.get(String(p._id)) ?? []);
+      const rating = ratings.get(product.id);
+      return rating ? { ...product, rating } : product;
+    });
   });
 }
 
@@ -162,6 +179,10 @@ export async function getSettings(): Promise<SiteSettings> {
       }),
       support: { ...DEFAULT_SETTINGS.support, ...((raw.support as object) ?? {}) },
       shippingNote: { ...DEFAULT_SETTINGS.shippingNote, ...((raw.shippingNote as object) ?? {}) },
+      tryonLimit: (() => {
+        const n = Number(raw.tryonLimit);
+        return Number.isFinite(n) ? Math.max(0, Math.min(200, Math.trunc(n))) : DEFAULT_TRYON_LIMIT;
+      })(),
     };
   });
 }

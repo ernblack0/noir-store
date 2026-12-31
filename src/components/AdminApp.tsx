@@ -7,6 +7,9 @@ import { useShop } from "./ShopProvider";
 import { Icon } from "./Icon";
 import { AdminCharts } from "./AdminCharts";
 import { AdminProducts } from "./AdminProducts";
+import { PosterBuilder } from "./PosterBuilder";
+import { AdminVideos } from "./AdminVideos";
+import { SLOT_META } from "@/lib/slots";
 import { AdminCategories, AdminSiteSettings } from "./AdminSettings";
 import { api } from "@/lib/client";
 import { formatDate, pick, toman } from "@/lib/format";
@@ -19,12 +22,21 @@ const TABS: { key: Tab; icon: string; fa: string; en: string; hintFa: string; hi
   { key: "home", icon: "spark", fa: "داشبورد", en: "Dashboard", hintFa: "نمای کلی فروش", hintEn: "Store overview" },
   { key: "products", icon: "box", fa: "محصولات", en: "Products", hintFa: "عکس، قیمت و موجودی", hintEn: "Photos, price, stock" },
   { key: "orders", icon: "truck", fa: "سفارش‌ها", en: "Orders", hintFa: "پیگیری و وضعیت ارسال", hintEn: "Track and update" },
+  { key: "categories", icon: "rotate", fa: "دسته‌بندی‌ها", en: "Categories", hintFa: "ساخت و تغییر نام", hintEn: "Create and rename" },
   { key: "customers", icon: "user", fa: "مشتریان", en: "Customers", hintFa: "کاربران ثبت‌نام‌شده", hintEn: "Registered users" },
   { key: "support", icon: "chat", fa: "پشتیبانی", en: "Support", hintFa: "پیام‌ها و پاسخ‌ها", hintEn: "Messages and replies" },
   { key: "reviews", icon: "check", fa: "نظرات", en: "Reviews", hintFa: "نظرات محصول و تحویل", hintEn: "Product and delivery reviews" },
-  { key: "categories", icon: "rotate", fa: "دسته‌بندی‌ها", en: "Categories", hintFa: "ساخت و تغییر نام", hintEn: "Create and rename" },
   { key: "settings", icon: "edit", fa: "تنظیمات سایت", en: "Site settings", hintFa: "پیام‌ها و راه ارتباطی", hintEn: "Promos and contact" },
 ];
+
+const NAV_GROUPS: { fa: string; en: string; keys: Tab[] }[] = [
+  { fa: "نمای کلی", en: "Overview", keys: ["home"] },
+  { fa: "فروشگاه", en: "Shop", keys: ["products", "orders", "categories"] },
+  { fa: "مشتریان", en: "Customers", keys: ["customers", "support", "reviews"] },
+  { fa: "تنظیمات", en: "Settings", keys: ["settings"] },
+];
+
+const tabByKey = (key: Tab) => TABS.find((x) => x.key === key)!;
 
 export default function AdminApp() {
   const shop = useShop();
@@ -32,6 +44,8 @@ export default function AdminApp() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState<Tab>("home");
+  const [posterBuilder, setPosterBuilder] = useState(false);
+  const [videoManager, setVideoManager] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -104,7 +118,12 @@ export default function AdminApp() {
           </Link>
 
           <nav className="nk-nav" aria-label={t("بخش‌های پنل", "Admin sections")}>
-            {TABS.map((item) => navButton(item, true))}
+            {NAV_GROUPS.map((group) => (
+              <div className="nk-nav-group" key={group.fa}>
+                <small>{lang === 0 ? group.fa : group.en}</small>
+                {group.keys.map((key) => navButton(tabByKey(key), true))}
+              </div>
+            ))}
           </nav>
 
           <div className="nk-side-foot">
@@ -157,18 +176,31 @@ export default function AdminApp() {
             {TABS.map((item) => navButton(item, false))}
           </nav>
 
-          <section className="nk-welcome">
-            <div>
-              <small>NOIR / THE CONTROL ROOM</small>
-              <h1>{t("پنل مدیریت NOIR", "NOIR admin panel")}</h1>
-              <p>
-                {t(
-                  "محصولات، عکس‌ها، موجودی، سفارش‌ها و پیام‌های مشتریان را از اینجا مدیریت کن. هر تغییر بلافاصله در سایت اصلی دیده می‌شود.",
-                  "Manage products, photos, stock, orders and customer messages. Every change appears on the live site immediately."
-                )}
-              </p>
-            </div>
-          </section>
+          {tab === "home" ? (
+            <section className="nk-welcome">
+              <div>
+                <small>NOIR / THE CONTROL ROOM</small>
+                <h1>{t("پنل مدیریت NOIR", "NOIR admin panel")}</h1>
+                <p>
+                  {t(
+                    "محصولات، عکس‌ها، موجودی، سفارش‌ها و پیام‌های مشتریان را از اینجا مدیریت کن. هر تغییر بلافاصله در سایت اصلی دیده می‌شود.",
+                    "Manage products, photos, stock, orders and customer messages. Every change appears on the live site immediately."
+                  )}
+                </p>
+              </div>
+            </section>
+          ) : (
+            <section className="nk-page-head">
+              <div>
+                <small>NOIR / ADMIN WORKSPACE</small>
+                <h1>{lang === 0 ? tabDef.fa : tabDef.en}</h1>
+                <p>{lang === 0 ? tabDef.hintFa : tabDef.hintEn}</p>
+              </div>
+              <button type="button" className="nk-back-home" onClick={() => setTab("home")}>
+                {t("بازگشت به داشبورد", "Back to dashboard")} ←
+              </button>
+            </section>
+          )}
 
           {loadError && (
             <div className="box adm-empty nk-panel">
@@ -197,7 +229,42 @@ export default function AdminApp() {
               )}
 
               {tab === "products" && (
-                <AdminProducts products={data.products} categories={data.categories} lang={lang} onChanged={load} notify={toast} />
+                <>
+                  <section className="nk-media-guide" aria-label={t("راهنمای آپلود عکس", "Photo upload guide")}>
+                    <div className="nk-media-guide-head">
+                      <div>
+                        <small>WHERE EACH PHOTO GOES</small>
+                        <h3>{t("هر عکس را کجا آپلود کنم و کجا دیده می‌شود؟", "Where to upload each photo and where it shows")}</h3>
+                      </div>
+                      <div className="nk-media-actions">
+                        <button type="button" className="buy" onClick={() => setPosterBuilder(true)}>
+                          <Icon n="plus" /> {t("پوسترساز هیرو (بالای صفحه اصلی)", "Hero poster builder (top of home)")}
+                        </button>
+                        <button type="button" className="nk-videos-open" onClick={() => setVideoManager(true)}>
+                          <Icon n="full" /> {t("ویدیوهای آپلودشده", "Uploaded videos")}
+                        </button>
+                      </div>
+                    </div>
+                    <ul>
+                      <li>
+                        <em dir="ltr">{SLOT_META.hero_posters.code}</em>
+                        <b>{t("عکس یا ویدیوی بالای صفحه اصلی (هیرو)", "Image or video at the top of the home page (hero)")}</b>
+                        <span>{t("از دکمه‌ی «پوسترساز هیرو» همین‌جا آپلود می‌شود. در بالای صفحه اصلی، قبل از استیج محصولات نمایش داده می‌شود. عکس محصول را اینجا نگذارید.", "Upload it with the “Hero poster builder” button right here. It shows at the very top of the home page, above the product stage. Do not put product photos here.")}</span>
+                      </li>
+                      <li>
+                        <em dir="ltr">PRODUCT</em>
+                        <b>{t("عکس محصول", "Product photo")}</b>
+                        <span>{t("در فرم محصول، بخش «تصاویر محصول». عکس اول (★ کاور) در کارت‌های محصولات، کالکشن‌ها، لوک‌بوک، استیج محصولات و صفحه محصول دیده می‌شود؛ عکس‌های دوم به بعد فقط در گالری صفحه محصول.", "In the product form, “Product images”. The first photo (★ cover) shows on product cards, editorial collections, the lookbook, the product stage and the product page; the 2nd photo onward only in the product page gallery.")}</span>
+                      </li>
+                      <li>
+                        <em dir="ltr">SECTIONS</em>
+                        <b>{t("انتخاب بخش‌های سایت", "Choose the site sections")}</b>
+                        <span>{t("در فرم محصول، بخش «جایگاه نمایش در سایت»: هر بخش را تیک بزنید تا محصول با همین عکس‌ها در آن بخش‌های صفحه اصلی هم نمایش داده شود.", "In the product form, “Where it appears”: tick a section to show the product with these photos on that part of the home page too.")}</span>
+                      </li>
+                    </ul>
+                  </section>
+                  <AdminProducts products={data.products} categories={data.categories} lang={lang} onChanged={load} notify={toast} />
+                </>
               )}
 
               {tab === "orders" && <AdminOrders data={data} reload={load} notify={toast} />}
@@ -217,6 +284,8 @@ export default function AdminApp() {
           )}
         </div>
       </div>
+      <PosterBuilder open={posterBuilder} onClose={() => setPosterBuilder(false)} />
+      <AdminVideos open={videoManager} onClose={() => setVideoManager(false)} onChanged={load} />
     </main>
   );
 }
@@ -444,7 +513,7 @@ function AdminDashboard({ data, onGo }: { data: AdminOverview; onGo: (t: Tab) =>
                 {p.colors
                   .map((c) => {
                     const color = colorDef(c);
-                    const low = SIZES.filter((s) => (p.stock[c]?.[s] ?? 0) <= 3).map((s) => `${s}:${p.stock[c][s]}`);
+                    const low = SIZES.filter((s) => (p.stock[c]?.[s] ?? 0) <= 3).map((s) => `${s}:${p.stock[c]?.[s] ?? 0}`);
                     return low.length ? `${color ? pick(color.name, lang) : c} (${low.join(" ")})` : "";
                   })
                   .filter(Boolean)

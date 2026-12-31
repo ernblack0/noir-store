@@ -167,7 +167,7 @@ footer{flex-wrap:wrap;margin-top:4rem;background:#39251D;color:#E7C39B;border-ra
 .look>div>button{animation:cover linear both;animation-timeline:view(inline)}
 .cats h2,.best h2,.look h2{animation:rise both;animation-timeline:view();animation-range:entry}}
 @keyframes grow{to{scale:1 1}}
-@keyframes cover{0%{transform:perspective(900px) rotateY(-35deg) scale(.82);opacity:.5}50%{transform:none;opacity:1}100%{transform:perspective(900px) rotateY(35deg) scale(.82);opacity:.5}}
+@keyframes cover{0%{transform:perspective(900px) rotateY(-16deg) scale(.9);opacity:.8}50%{transform:none;opacity:1}100%{transform:perspective(900px) rotateY(16deg) scale(.9);opacity:.8}}
 
 /* upload + dark-mode card polish */
 .upload{display:grid;justify-items:center;gap:.4rem;padding:1.2rem;border:1.5px dashed var(--line);border-radius:20px;cursor:pointer;text-align:center}

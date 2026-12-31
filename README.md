@@ -53,10 +53,13 @@
 ```bash
 npm install
 cp .env.example .env.local   # فقط MONGODB_URI را بگذارید
-npm run admin                # آماده‌سازی دسته‌بندی‌ها و تنظیمات
+npm run admin                # ساخت مدیر + دسته‌بندی‌ها + تنظیمات
 npm run dev                  # http://localhost:3000  |  پنل: http://localhost:3000/admin
 ```
 
+**ورود پنل مدیریت (پیش‌فرض):** ایمیل `admin@noir.shop` و رمز `NoirAdmin1404!`
+- تغییر رمز: `npm run admin -- --password رمزجدیدشما`
+- تغییر ایمیل و رمز: `npm run admin -- --email boss@noir.shop --password رمزجدیدشما`
 - افزودن ۶ محصول نمونه بدون عکس: `npm run admin -- --demo`
 - `npm run seed` هم همان کار `npm run admin` را انجام می‌دهد.
 
@@ -68,10 +71,17 @@ npm run dev                  # http://localhost:3000  |  پنل: http://localhos
 | `MONGODB_URI` | رشته اتصال Atlas (فقط سمت سرور) |
 | `MONGODB_DB` | نام دیتابیس؛ پیش‌فرض `noir` |
 | `AUTH_SECRET` | رشته تصادفی طولانی برای امضای کوکی نشست |
+| `ADMIN_SETUP_CODE` | کد ساخت مدیر جدید از صفحه ورود پنل (اختیاری) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | ایمیل و رمز مدیر اول برای `npm run seed` |
 | `NEXT_PUBLIC_SITE_URL` | آدرس نهایی سایت (برای sitemap و متادیتا) |
 
 > هیچ‌کدام از این مقادیر با پیشوند `NEXT_PUBLIC_` نیستند (به‌جز آدرس سایت) و هرگز به مرورگر ارسال نمی‌شوند. `.env.local` در `.gitignore` است.
 
+### ساخت مدیر
+- روش ۱ (پیشنهادی): `npm run admin` را اجرا کنید. اگر `ADMIN_EMAIL` / `ADMIN_PASSWORD` در `.env.local` نباشد، حساب `admin@noir.shop` با رمز `NoirAdmin1404!` ساخته می‌شود.
+- روش ۲: در `/admin` تب «ساخت مدیر جدید» را بزنید و کد `ADMIN_SETUP_CODE` (پیش‌فرض `NOIR-ADMIN-1404`) را وارد کنید.
+
+---
 
 ## ۳) اتصال به MongoDB Atlas
 
@@ -102,7 +112,9 @@ git push -u origin main
 سپس در [Vercel](https://vercel.com/new):
 1. ریپازیتوری Private گیت‌هاب را Import کنید (Framework: Next.js — تنظیمات پیش‌فرض درست است).
 2. در **Settings → Environment Variables** این‌ها را برای Production (و در صورت تمایل Preview) ثبت کنید:
+   `MONGODB_URI`, `MONGODB_DB`, `AUTH_SECRET`, `ADMIN_SETUP_CODE`, `NEXT_PUBLIC_SITE_URL` (آدرس نهایی مثل `https://noir.vercel.app`).
 3. Deploy کنید.
+4. مدیر را بسازید: یا متغیرهای `ADMIN_EMAIL`/`ADMIN_PASSWORD` را موقتاً اضافه و `npm run seed` را از سیستم خودتان با همان `MONGODB_URI` اجرا کنید، یا در `/admin` با `ADMIN_SETUP_CODE` حساب مدیر بسازید.
 5. برای هر تغییر جدید: `git push` → Vercel خودکار Deploy می‌کند.
 
 ---
@@ -143,7 +155,7 @@ noir/
 │  └─ api/…                 بک‌اند
 ├─ src/components/          Storefront، ProductView، BagDrawer، AdminApp، AdminProducts، AdminSettings، ShopProvider، HeroWave، Icon
 ├─ src/lib/                 اتصال MongoDB، احراز هویت، اعتبارسنجی، لایه داده، ابزارها
-├─ scripts/seed.mjs         آماده‌سازی دسته‌بندی/تنظیمات
+├─ scripts/seed.mjs         ساخت مدیر/دسته‌بندی/تنظیمات
 ├─ .env.example
 └─ README.md
 ```

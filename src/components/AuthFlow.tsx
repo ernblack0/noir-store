@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { useShop } from "./ShopProvider";
 import { api } from "@/lib/client";
 import { normalizeDigits } from "@/lib/format";
+import { useTilt } from "./useTilt";
 
 /**
  * NOIR access flow — a stepped sign-in / sign-up / password-recovery card.
@@ -160,6 +161,12 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
   const { t, lang, login, register, refreshUser, toast, user } = useShop();
   const [mode, setMode] = useState<Mode>("login");
   const [step, setStep] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const cardRef = useTilt<HTMLDivElement>(6);
+  const go = (n: number) => {
+    setDir(n >= step ? 1 : -1);
+    setStep(n);
+  };
   const [ident, setIdent] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -229,7 +236,7 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
     if (mode !== "forgot" || step !== 1 || code.length !== CODE_LENGTH) return;
     const id = window.setTimeout(() => {
       setError("");
-      setStep(2);
+      go(2);
     }, 380);
     return () => window.clearTimeout(id);
   }, [mode, step, code]);
@@ -242,7 +249,7 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
   const switchMode = (m: Mode) => {
     if (busy || done) return;
     setMode(m);
-    setStep(0);
+    go(0);
     setError("");
     setPassword("");
     setShowPw(false);
@@ -273,7 +280,7 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
       setBusy(true);
       try {
         await sendCode();
-        setStep(1);
+        go(1);
       } catch (err) {
         fail(err instanceof Error ? err.message : t("خطا", "Error"));
       } finally {
@@ -283,7 +290,7 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
     }
 
     if (step < total - 1) {
-      setStep(step + 1);
+      go(step + 1);
       return;
     }
 
@@ -310,7 +317,7 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
       if (mode === "forgot") {
         fail(err instanceof Error ? err.message : t("خطا", "Error"), "forgot:1");
         setCode("");
-        setStep(1);
+        go(1);
       } else {
         fail(err instanceof Error ? err.message : t("خطا", "Error"));
         if (mode === "login") setPassword("");
@@ -501,7 +508,13 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
 
   return (
     <div className="nx" data-mode={mode} data-done={done ? "1" : undefined}>
-      <div className="nx-card">
+      <div className="nx-card" ref={cardRef}>
+        <span className="nx-edge" aria-hidden="true" />
+        <span className="nx-sparks" aria-hidden="true">
+          {Array.from({ length: 9 }, (_, i) => (
+            <i key={i} style={{ "--i": i } as CSSProperties} />
+          ))}
+        </span>
         <span className="nx-orb" aria-hidden="true" />
 
         {done ? null : mode !== "forgot" ? (
@@ -541,13 +554,13 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
           </span>
         </div>
 
-        <div className="nx-head" key={done ? "done" : `${mode}${step}`}>
+        <div className="nx-head" data-dir={dir} key={done ? "done" : `${mode}${step}`}>
           <h3>{done ? doneCopy.title : copy.title}</h3>
           <p>{done ? doneCopy.sub : copy.sub}</p>
         </div>
 
         {!done && (
-          <form className="nx-form" key={`${mode}-${step}`} onSubmit={submit} noValidate>
+          <form className="nx-form" data-dir={dir} key={`${mode}-${step}`} onSubmit={submit} noValidate>
             {field}
 
             <p className="nx-error" role="alert" data-show={error ? "1" : undefined}>
@@ -572,7 +585,7 @@ export function AuthFlow({ onCelebrate }: { onCelebrate: (on: boolean) => void }
                   className="nx-prev"
                   onClick={() => {
                     setError("");
-                    setStep(step - 1);
+                    go(step - 1);
                   }}
                   aria-label={t("مرحله قبل", "Previous step")}
                   disabled={busy}

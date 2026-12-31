@@ -27,6 +27,7 @@ export function cutout(src: string) {
       o.getContext("2d")!.drawImage(c, -l, -top);
       done(o.toDataURL());
     };
+    img.onerror = () => done(src);
     img.src = src;
   });
 }

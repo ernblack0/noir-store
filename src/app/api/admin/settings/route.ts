@@ -27,6 +27,7 @@ const schema = z.object({
     fa: z.string().trim().max(300).default(""),
     en: z.string().trim().max(300).default(""),
   }),
+  tryonLimit: z.coerce.number().int().min(0, "تعداد توکن نمی‌تواند منفی باشد.").max(200, "حداکثر ۲۰۰ توکن در ماه").default(5),
 });
 
 export const PUT = route(async (req: Request) => {

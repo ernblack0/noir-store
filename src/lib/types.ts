@@ -1,3 +1,5 @@
+import type { SlotKey } from "./slots";
+
 export type Lang = 0 | 1;
 
 export interface Localized {
@@ -33,8 +35,16 @@ export interface ProductDTO {
   info: Localized;
   image: string | null;
   images: string[];
+  /** short compressed videos shown in the product page gallery */
+  videos?: string[];
   stock: Record<string, Record<string, number>>;
   createdAt?: string;
+  /** placement slots chosen in the admin panel; undefined for products created before slots existed */
+  slots?: SlotKey[];
+  /** allow this product to also appear in more than one non-"all" section */
+  allowReuse?: boolean;
+  /** average review stars (0–5) and number of published reviews */
+  rating?: { avg: number; count: number };
 }
 
 export interface Promo {
@@ -55,6 +65,8 @@ export interface SiteSettings {
   promos: Promo[];
   support: SupportSettings;
   shippingNote: Localized;
+  /** monthly AI try-on tokens per user (editable in the admin panel) */
+  tryonLimit: number;
 }
 
 export interface SessionUser {

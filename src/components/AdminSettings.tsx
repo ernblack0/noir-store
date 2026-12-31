@@ -128,6 +128,7 @@ export function AdminSiteSettings({
   const [promos, setPromos] = useState<Promo[]>(settings.promos.map((p) => ({ ...p })));
   const [support, setSupport] = useState({ ...settings.support });
   const [shipping, setShipping] = useState({ ...settings.shippingNote });
+  const [tryonLimit, setTryonLimit] = useState(String(settings.tryonLimit ?? 5));
   const [busy, setBusy] = useState(false);
 
   const updatePromo = (i: number, patch: Partial<Promo>) => {
@@ -140,7 +141,7 @@ export function AdminSiteSettings({
     try {
       await api("/api/admin/settings", {
         method: "PUT",
-        body: { promos, support, shippingNote: shipping },
+        body: { promos, support, shippingNote: shipping, tryonLimit: Number(tryonLimit) || 0 },
       });
       notify(lang === 0 ? "تنظیمات سایت ذخیره شد ✓" : "Site settings saved ✓");
       await reload();
@@ -189,6 +190,29 @@ export function AdminSiteSettings({
           {lang === 0 ? "افزودن پیام" : "Add message"}
         </button>
       )}
+
+      <h3>{lang === 0 ? "پرو آنلاین با هوش مصنوعی (توکن ماهانه)" : "AI try-on (monthly tokens)"}</h3>
+      <small>
+        {lang === 0
+          ? "هر کاربر در هر ماه چند بار می‌تواند از پرو آنلاین استفاده کند. پیش‌فرض ۵ بار است. اول هر ماه خودکار شارژ می‌شود. اگر صفر بگذارید، پرو آنلاین موقتاً خاموش می‌شود."
+          : "How many times each user can use AI try-on per month. Default is 5. It refills automatically at the start of each month. Set 0 to turn AI try-on off."}
+      </small>
+      <div className="adm-row">
+        <label>
+          {lang === 0 ? "تعداد توکن ماهانه هر کاربر" : "Monthly tokens per user"}
+          <input
+            type="number"
+            dir="ltr"
+            min={0}
+            max={200}
+            step={1}
+            required
+            inputMode="numeric"
+            value={tryonLimit}
+            onChange={(e) => setTryonLimit(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+          />
+        </label>
+      </div>
 
       <h3>{lang === 0 ? "اطلاعات پشتیبانی" : "Support contact"}</h3>
       <div className="adm-row three">

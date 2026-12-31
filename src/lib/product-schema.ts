@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COLORS, SIZES } from "./constants";
+import { PRODUCT_SLOT_KEYS } from "./slots";
 
 const localized = z.object({
   fa: z.string().trim().min(1, "نام فارسی را وارد کنید.").max(140),
@@ -21,11 +22,14 @@ export const productInputSchema = z
     color: z.string().regex(colorRe),
     colors: z.array(z.string().regex(colorRe)).min(1, "حداقل یک رنگ انتخاب کنید."),
     images: z.array(z.string().max(300)).max(8).default([]),
+    videos: z.array(z.string().max(300)).max(4).default([]),
     inventory: z.record(z.string(), z.record(z.string(), z.coerce.number().int().min(0).max(9999))).default({}),
     sku: z.string().trim().max(40).default(""),
     oldPrice: z.coerce.number().int().min(0).default(0),
     reorder: z.coerce.number().int().min(0).max(9999).default(5),
     featured: z.boolean().optional().default(false),
+    slots: z.array(z.enum(PRODUCT_SLOT_KEYS as [string, ...string[]])).max(10).default(["collection_00_all"]),
+    allowReuse: z.boolean().optional().default(false),
   })
   .superRefine((value, ctx) => {
     if (!value.colors.includes(value.color)) {
@@ -34,6 +38,11 @@ export const productInputSchema = z
     for (const image of value.images) {
       if (!/^(\/api\/media\/[a-f0-9]{24}$|\/img\/|https:\/\/)/.test(image)) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["images"], message: "آدرس عکس نامعتبر است." });
+      }
+    }
+    for (const video of value.videos) {
+      if (!/^(\/api\/media\/[a-f0-9]{24}$|\/img\/|https:\/\/)/.test(video)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["videos"], message: "آدرس ویدیو نامعتبر است." });
       }
     }
   });

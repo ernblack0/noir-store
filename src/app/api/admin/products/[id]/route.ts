@@ -34,9 +34,12 @@ export const PUT = route(async (req: Request, ctx: Ctx) => {
     oldPrice: input.oldPrice,
     reorder: input.reorder,
     featured: input.featured,
+    slots: input.slots,
+    allowReuse: input.allowReuse,
         color: input.color,
         colors,
         images: input.images,
+        videos: input.videos,
         updatedAt: new Date(),
       },
     }
@@ -54,7 +57,8 @@ export const PUT = route(async (req: Request, ctx: Ctx) => {
 
   // Remove media that is no longer referenced by this product.
   const oldImages: string[] = Array.isArray(existing.images) ? existing.images : [];
-  const removed = oldImages.filter((img) => !input.images.includes(img));
+  const oldVideos: string[] = Array.isArray(existing.videos) ? existing.videos : [];
+  const removed = [...oldImages.filter((img) => !input.images.includes(img)), ...oldVideos.filter((vid) => !input.videos.includes(vid))];
   const removedIds = removed
     .map((img) => img.split("/").pop() || "")
     .filter((x) => ObjectId.isValid(x))
@@ -73,7 +77,7 @@ export const DELETE = route(async (_req: Request, ctx: Ctx) => {
   const existing = await db.collection("products").findOne({ _id: new ObjectId(id) });
   if (!existing) throw new ApiError("محصول پیدا نشد.", 404);
 
-  const images: string[] = Array.isArray(existing.images) ? existing.images : [];
+  const images: string[] = [...(Array.isArray(existing.images) ? existing.images : []), ...(Array.isArray(existing.videos) ? existing.videos : [])];
   const mediaIds = images
     .map((img) => img.split("/").pop() || "")
     .filter((x) => ObjectId.isValid(x))

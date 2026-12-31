@@ -57,7 +57,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     fa: "ارسال ۲ تا ۵ روز کاری در سراسر کشور؛ مرجوعی تا ۱۵ روز.",
     en: "Delivery in 2–5 working days; 15-day returns.",
   },
+  tryonLimit: 5,
 };
+
+export const DEFAULT_TRYON_LIMIT = 5;
+export const MAX_TRYON_LIMIT = 200;
 
 export const LOW_STOCK_THRESHOLD = 3;
 export const MAX_PRODUCT_IMAGES = 8;

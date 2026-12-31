@@ -61,18 +61,6 @@ export async function requireUser(): Promise<SessionUser> {
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) throw new ApiError("برای این کار باید مدیر وارد شود.", 401);
-
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  if (!adminEmail) {
-    throw new ApiError("تنظیمات دسترسی مدیر انجام نشده است.", 503);
-  }
-
-  if (
-    user.role !== "admin" ||
-    user.email.trim().toLowerCase() !== adminEmail
-  ) {
-    throw new ApiError("دسترسی غیرمجاز.", 403);
-  }
-
+  if (user.role !== "admin") throw new ApiError("دسترسی غیرمجاز.", 403);
   return user;
 }

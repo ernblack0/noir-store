@@ -1,7 +1,6 @@
 "use client";
 
 import { StockCard } from "./StockCard";
-import { manualColors } from "@/lib/constants";
 import { PHOTO_SLOTS } from "@/lib/constants";
 import { PhotoNav } from "./PhotoNav";
 import { TryOn } from "./TryOn";
@@ -20,7 +19,8 @@ export default function ProductView({ initialProduct, initialComments }: { initi
   const { lang, t, products, categories, settings, favorites, toggleFavorite, addToCart, stockOf, theme, toggleTheme, setLang, refreshProducts } = shop;
   const live = products.find((p) => p.id === initialProduct.id) || initialProduct;
   const [comments, setComments] = useState<ProductComment[]>(initialComments);
-  const [color, setColor] = useState<string>(manualColors(live.colors)[0] ?? (live.colors.includes(live.color) ? live.color : live.colors[0] || "sand"));
+  const [color, setColor] = useState<string>(live.colors.includes(live.color) ? live.color : live.colors[0] || "sand");
+  const colorChoices = live.colors.length ? live.colors : [color];
   const [size, setSize] = useState<string>("L");
   const startX = useRef(0);
   const [stars, setStars] = useState(5);
@@ -35,8 +35,14 @@ export default function ProductView({ initialProduct, initialComments }: { initi
 
   const stock = stockOf(live.id, color, size);
   const images = live.images.length ? live.images : live.image ? [live.image] : [];
-  const image = images[Math.min(imgIndex, Math.max(0, images.length - 1))];
+  const videos = live.videos ?? [];
+  const gallery: { type: "image" | "video"; src: string }[] = [
+    ...images.map((src) => ({ type: "image" as const, src })),
+    ...videos.map((src) => ({ type: "video" as const, src })),
+  ];
+  const activeMedia = gallery[Math.min(imgIndex, Math.max(0, gallery.length - 1))];
   const categoryName = pick(categories.find((c) => c.key === live.kind)?.name, lang);
+  const avgRating = comments.length ? comments.reduce((s, c) => s + c.stars, 0) / comments.length : 0;
 
   useEffect(() => {
     live.images.forEach((src) => { new Image().src = src; });
@@ -56,6 +62,7 @@ export default function ProductView({ initialProduct, initialComments }: { initi
       setComments(updated);
       el.reset();
       setStars(5);
+      await refreshProducts();
       setReviewMsg(lang === 0 ? "✓ نظر شما ثبت شد." : "✓ Review saved.");
     } catch (err) {
       setReviewMsg(err instanceof Error ? err.message : "خطا");
@@ -91,16 +98,28 @@ export default function ProductView({ initialProduct, initialComments }: { initi
           onPointerDown={(e) => { startX.current = e.clientX; }}
           onPointerUp={(e) => {
             const d = e.clientX - startX.current;
-            if (Math.abs(d) > 40 && images.length > 1) setImgIndex((i) => (i + (d < 0 ? 1 : images.length - 1)) % images.length);
+            if (Math.abs(d) > 40 && gallery.length > 1) setImgIndex((i) => (i + (d < 0 ? 1 : gallery.length - 1)) % gallery.length);
           }}
-          style={image ? undefined : { background: `linear-gradient(160deg, ${colorDef(color)?.hex || "#C9AD87"}, #39251D)` }}
+          style={activeMedia ? undefined : { background: `linear-gradient(160deg, ${colorDef(color)?.hex || "#C9AD87"}, #39251D)` }}
         >
-          {image ? (
+          {activeMedia?.type === "video" ? (
+            <video
+              key={activeMedia.src}
+              className="shot-video"
+              src={activeMedia.src}
+              controls
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+            />
+          ) : activeMedia ? (
             <img
-              src={image}
+              src={activeMedia.src}
               alt={pick(live.name, lang)}
               decoding="async"
-              key={image}
+              key={activeMedia.src}
               draggable={false}
             />
           ) : (
@@ -109,12 +128,16 @@ export default function ProductView({ initialProduct, initialComments }: { initi
               <small>{t("تصویری برای این محصول ثبت نشده", "No image for this product yet")}</small>
             </span>
           )}
-          {images.length > 1 && (
+          {gallery.length > 1 && (
             <div className="shot-thumbs">
-              {images.map((src, i) => (
-                <button key={src} aria-pressed={i === imgIndex} onClick={() => setImgIndex(i)} aria-label={t(`تصویر ${i + 1}`, `Image ${i + 1}`)}>
-                  <img src={src} alt="" loading="lazy" decoding="async" />
-                  <span>{t(PHOTO_SLOTS[Math.min(i, 3)].replace(" (کاور)", ""), ["Front", "Back", "Side", "Detail"][Math.min(i, 3)])}</span>
+              {gallery.map((m, i) => (
+                <button key={m.src} aria-pressed={i === imgIndex} onClick={() => setImgIndex(i)} aria-label={t(`تصویر ${i + 1}`, `Image ${i + 1}`)}>
+                  {m.type === "video" ? (
+                    <span className="shot-video-thumb" aria-hidden="true">▶</span>
+                  ) : (
+                    <img src={m.src} alt="" loading="lazy" decoding="async" />
+                  )}
+                  <span>{m.type === "video" ? t("ویدیو", "Video") : t(PHOTO_SLOTS[Math.min(i, 3)].replace(" (کاور)", ""), ["Front", "Back", "Side", "Detail"][Math.min(i, 3)])}</span>
                 </button>
               ))}
             </div>
@@ -126,20 +149,23 @@ export default function ProductView({ initialProduct, initialComments }: { initi
             {live.brand} · {categoryName}
           </small>
           <h1>{pick(live.name, lang)}</h1>
-          <strong>{toman(live.price, lang)}</strong>
-          {(live.oldPrice ?? 0) > live.price && <del>{toman(live.oldPrice!, lang)}</del>}
-          {live.featured && <small>★ {t("پیشنهاد ویژه", "Featured")}</small>}
+          <div className="pdp-price">
+            <strong>{toman(live.price, lang)}</strong>
+            {(live.oldPrice ?? 0) > live.price && <del>{toman(live.oldPrice!, lang)}</del>}
+            {live.featured && <em>★ {t("پیشنهاد ویژه", "Featured")}</em>}
+          </div>
           <p>{pick(live.info, lang)}</p>
 
-          {live.images.length > 0 && <TryOn key={live.id} productId={live.id} color={color} t={t} />}
+          {live.images.length > 0 && <TryOn key={live.id} productId={live.id} color={color} image={live.images[0]} t={t} />}
 
-          {manualColors(live.colors).length > 0 && (
+          {colorChoices.length > 0 && (
           <div className="p-colors" role="group" aria-label={t("انتخاب رنگ", "Choose color")}>
-            {manualColors(live.colors).map(colorDef).map((c) => (
+            {colorChoices.map(colorDef).map((c) => (
               <button
                 key={c.id}
                 className="dot"
                 aria-label={pick(c.name, lang)}
+                title={pick(c.name, lang)}
                 aria-pressed={c.id === color}
                 style={{ background: c.hex }}
                 onClick={() => setColor(c.id)}
@@ -167,46 +193,101 @@ export default function ProductView({ initialProduct, initialComments }: { initi
             </button>
           </div>
 
-          {[
-            [t("ارسال و مرجوعی", "Shipping & returns"), settings.shippingNote[lang === 0 ? "fa" : "en"] || settings.shippingNote.fa],
-            [t("نگهداری", "Care"), t("طبق برچسب لباس بشویید و دور از آفتاب مستقیم خشک کنید.", "Follow the care label; dry away from direct sun.")],
-          ].map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-
-          <h3>
-            {t("نظرات کاربران", "Reviews")} ({(comments.length).toLocaleString(lang === 0 ? "fa-IR" : "en-US")})
-          </h3>
-          {!comments.length && <p className="empty-note">{t("اولین نفری باشید که نظر می‌دهد.", "Be the first to write a review.")}</p>}
-          {comments.map((c) => (
-            <div className="note" key={c.id}>
-              <b>{c.name}</b> <span aria-label={`${c.stars} / 5`}>{"★".repeat(c.stars)}</span>
-              <small> · {formatDate(c.date, lang)}</small>
-              <p>{c.text}</p>
-            </div>
-          ))}
-
-          <form onSubmit={submitReview}>
-            <div dir="ltr" className="star-row">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button type="button" key={n} className="star" aria-label={`${n}`} aria-pressed={n <= stars} onClick={() => setStars(n)}>
-                  {n <= stars ? "★" : "☆"}
-                </button>
-              ))}
-            </div>
-            <input name="name" required maxLength={40} placeholder={t("نام", "Name")} />
-            <textarea name="text" required minLength={2} maxLength={600} rows={3} placeholder={t("نظر شما", "Your review")} />
-            <button className="buy" disabled={reviewBusy}>
-              {reviewBusy ? t("در حال ثبت…", "Posting…") : t("ثبت نظر", "Post review")}
-            </button>
-            <p role="status" className="panel-status">
-              {reviewMsg}
-            </p>
-          </form>
         </div>
+
+        <section className="pdp-more" aria-label={t("اطلاعات بیشتر", "More information")}>
+          <div className="pdp-perks">
+            <details className="pdp-perk">
+              <summary>
+                <Icon n="truck" />
+                <span>{t("ارسال و مرجوعی", "Shipping & returns")}</span>
+              </summary>
+              <p>{settings.shippingNote[lang === 0 ? "fa" : "en"] || settings.shippingNote.fa}</p>
+            </details>
+            <details className="pdp-perk">
+              <summary>
+                <Icon n="check" />
+                <span>{t("نگهداری", "Care")}</span>
+              </summary>
+              <p>{t("طبق برچسب لباس بشویید و دور از آفتاب مستقیم خشک کنید.", "Follow the care label; dry away from direct sun.")}</p>
+            </details>
+          </div>
+
+          <div className="pdp-reviews">
+            <div className="pdp-reviews-head">
+              <div className="rev-head-title">
+                <small>REVIEWS</small>
+                <h3>{t("نظرات کاربران", "Customer reviews")}</h3>
+              </div>
+              {comments.length > 0 && (
+                <div className="rev-summary" aria-label={t("میانگین امتیاز", "Average rating")}>
+                  <div className="rev-score">
+                    <b>{avgRating.toLocaleString(lang === 0 ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}</b>
+                    <div>
+                      <span className="rev-stars" dir="ltr" aria-hidden="true">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <i key={n} data-on={n <= Math.round(avgRating) ? "1" : undefined}>★</i>
+                        ))}
+                      </span>
+                      <small>{comments.length.toLocaleString(lang === 0 ? "fa-IR" : "en-US")} {t("نظر ثبت‌شده", "reviews")}</small>
+                    </div>
+                  </div>
+                  <div className="rev-bars" aria-hidden="true">
+                    {[5, 4, 3, 2, 1].map((n) => {
+                      const count = comments.filter((c) => c.stars === n).length;
+                      const pct = comments.length ? (count / comments.length) * 100 : 0;
+                      return (
+                        <span key={n}>
+                          <em>{n}</em>
+                          <i><b style={{ width: `${pct}%` }} /></i>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className={`pdp-reviews-grid${comments.length ? "" : " is-empty"}`}>
+              <div className="pdp-reviews-list">
+                {!comments.length && <p className="empty-note">{t("اولین نفری باشید که نظر می‌دهد.", "Be the first to write a review.")}</p>}
+                {comments.map((c) => (
+                  <article className="note rev-card" key={c.id}>
+                    <i className="rev-ava" aria-hidden="true">{c.name.trim().charAt(0) || "?"}</i>
+                    <div className="rev-body">
+                      <div className="note-head">
+                        <b>{c.name}</b>
+                        <span className="rev-badge">{t("خریدار", "Buyer")}</span>
+                        <small>{formatDate(c.date, lang)}</small>
+                      </div>
+                      <span className="note-stars" dir="ltr" aria-label={`${c.stars} / 5`}>{"★".repeat(c.stars)}<i aria-hidden="true">{"★".repeat(5 - c.stars)}</i></span>
+                      <p>{c.text}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <form className="rev-form" onSubmit={submitReview}>
+                <b className="pdp-form-title">{t("نظر خود را بنویسید", "Write a review")}</b>
+                <small className="rev-form-hint">{t("تجربه‌تان از کیفیت، دوخت و سایز چطور بود؟", "How were the quality, fit and size?")}</small>
+                <div dir="ltr" className="star-row">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button type="button" key={n} className="star" aria-label={`${n}`} aria-pressed={n <= stars} onClick={() => setStars(n)}>
+                      {n <= stars ? "★" : "☆"}
+                    </button>
+                  ))}
+                </div>
+                <input name="name" required maxLength={40} placeholder={t("نام", "Name")} />
+                <textarea name="text" required minLength={2} maxLength={600} rows={3} placeholder={t("نظر شما", "Your review")} />
+                <button className="buy" disabled={reviewBusy}>
+                  {reviewBusy ? t("در حال ثبت…", "Posting…") : t("ثبت نظر", "Post review")}
+                </button>
+                <p role="status" className="panel-status">
+                  {reviewMsg}
+                </p>
+              </form>
+            </div>
+          </div>
+        </section>
       </div>
 
       <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} onNeedAccount={() => { window.location.href = "/?panel=account"; }} />

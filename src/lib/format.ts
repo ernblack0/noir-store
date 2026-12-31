@@ -2,7 +2,7 @@ import type { Lang, Localized } from "./types";
 
 export function toman(value: number, lang: Lang): string {
   const n = Math.round(Number(value) || 0);
-  return n.toLocaleString(lang === 0 ? "fa-IR" : "en-US") + (lang === 0 ? " تومان" : " Toman");
+  return n.toLocaleString(lang === 0 ? "fa-IR" : "en-US") + (lang === 0 ? "\u00a0تومان" : "\u00a0Toman");
 }
 
 export function pick(value: Localized | undefined | null, lang: Lang): string {

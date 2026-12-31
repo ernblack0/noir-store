@@ -1539,3 +1539,218 @@ html[data-theme="dark"] .nk-admin,
 .nk-side-actions a:hover,.nk-top-actions a:hover{translate:0 -2px;background:var(--accent);color:#fff}
 .nk-side-actions button:hover,.nk-top-actions button[title]:hover{translate:0 -2px;background:#b3362b;color:#fff}
 .np-images figcaption{position:absolute;top:0;inset-inline:0;background:#000b;color:#fff;font-size:11px;text-align:center}
+
+/* ---- Where each photo goes (admin guidance) ---- */
+.nk-media-guide{margin:0 0 18px;padding:18px 20px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:22px;background:var(--card);display:grid;gap:12px}
+.nk-media-guide-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.nk-media-guide-head small{font:700 .64rem/1.5 Manrope,Estedad,Vazirmatn,sans-serif;letter-spacing:.18em;color:var(--accent);direction:ltr;display:block}
+.nk-media-guide-head h3{margin:4px 0 0;font-size:clamp(1.05rem,2vw,1.3rem)}
+.nk-media-guide ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.nk-media-guide li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;padding-top:10px;border-top:1px solid var(--line)}
+.nk-media-guide li em{grid-row:1/3;font-style:normal;font:700 .64rem/1 var(--head);letter-spacing:.08em;padding:6px 9px;border-radius:8px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);white-space:nowrap}
+.nk-media-guide li b{font-size:.9rem}
+.nk-media-guide li span{font-size:.8rem;color:var(--mute);line-height:1.8}
+.np-photo-guide{margin:10px 0 8px;padding:12px 14px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,transparent);display:grid;gap:7px}
+.np-photo-guide b{font-size:.86rem}
+.np-photo-guide ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.np-photo-guide li{display:flex;gap:8px;align-items:baseline;font-size:.78rem;line-height:1.8;color:var(--mute)}
+.np-photo-guide li em{flex:none;font-style:normal;font:700 .62rem/1.4 var(--head);letter-spacing:.05em;padding:3px 7px;border-radius:7px;background:var(--card);border:1px solid var(--line);color:var(--accent);white-space:nowrap;direction:ltr}
+.np-slot-grid label{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.np-slot-where{display:block;font-size:.74rem;line-height:1.75;color:var(--mute);font-weight:400}
+.np-item-slots{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.np-item-slots em{font-style:normal;font:700 .58rem/1.4 var(--head);letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);direction:ltr}
+@media(max-width:640px){.nk-media-guide{padding:14px}.nk-media-guide li{grid-template-columns:1fr}.nk-media-guide li em{grid-row:auto;justify-self:start}}
+
+
+/* ===================================================================== */
+/* ORDER & HIERARCHY PASS                                                */
+/* ===================================================================== */
+
+/* Sidebar: labelled groups instead of one long list */
+.nk-nav {
+  gap: 16px;
+  align-content: start;
+  padding-bottom: 6px;
+}
+.nk-nav-group {
+  display: grid;
+  gap: 4px;
+}
+.nk-nav-group > small {
+  padding: 0 12px 4px;
+  font: 700 0.6rem/1.5 Manrope, Estedad, Vazirmatn, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nk-ink-soft);
+  opacity: 0.85;
+}
+
+/* Compact page heading for tabs other than the dashboard */
+.nk-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  padding: 8px 4px 10px;
+  border-bottom: 1px solid var(--nk-line);
+  margin-bottom: 2px;
+}
+.nk-page-head small {
+  font: 700 0.6rem/1.5 Manrope, sans-serif;
+  letter-spacing: 0.22em;
+  color: var(--nk-accent);
+  direction: ltr;
+  display: block;
+}
+.nk-page-head h1 {
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  margin: 4px 0 2px;
+}
+.nk-page-head p {
+  color: var(--nk-ink-soft);
+  font-size: 0.84rem;
+  margin: 0;
+}
+.nk-admin .nk-back-home {
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 999px !important;
+  background: var(--nk-surface) !important;
+  color: var(--nk-ink) !important;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.55rem 1.05rem !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+.nk-admin .nk-back-home:hover {
+  border-color: var(--nk-accent) !important;
+  color: var(--nk-accent) !important;
+  transform: none !important;
+}
+
+/* Photo guide: three tidy columns on desktop, one on mobile */
+.nk-admin .nk-media-guide {
+  padding: 20px 22px !important;
+  border-radius: var(--nk-radius) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--nk-accent) 8%, var(--nk-surface)), var(--nk-surface)) !important;
+  border: 1px solid var(--nk-line) !important;
+  box-shadow: var(--nk-shadow) !important;
+  gap: 14px;
+}
+.nk-admin .nk-media-guide-head h3 {
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+}
+.nk-admin .nk-media-guide ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.nk-admin .nk-media-guide li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 4px 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--nk-line);
+  border-radius: 16px;
+  background: var(--nk-surface);
+}
+.nk-admin .nk-media-guide li em {
+  grid-row: 1 / 3;
+  align-self: start;
+  background: color-mix(in srgb, var(--nk-accent) 14%, transparent);
+  color: var(--nk-accent);
+}
+.nk-admin .nk-media-guide li span {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  line-height: 1.85;
+}
+@media (max-width: 1080px) {
+  .nk-admin .nk-media-guide ul {
+    grid-template-columns: 1fr;
+  }
+  .nk-admin .nk-media-guide li span {
+    grid-column: auto;
+  }
+}
+
+/* Settings & category forms: one clean column with divided sections */
+.nk-admin .adm-content > .box.adm-form {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 14px;
+  padding: 22px 24px !important;
+  align-items: start;
+}
+.nk-admin .adm-content > .box.adm-form > h3 {
+  margin: 4px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--nk-line);
+  font-size: 1.02rem;
+}
+.nk-admin .adm-content > .box.adm-form > h3:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.nk-admin .adm-content > .box.adm-form > small {
+  margin-top: -10px;
+  font-size: 0.78rem;
+  line-height: 1.8;
+}
+.nk-admin .adm-promo {
+  background: var(--nk-surface-2) !important;
+  border: 1px solid var(--nk-line) !important;
+  border-radius: 18px;
+  padding: 14px !important;
+  margin-bottom: 0 !important;
+  display: grid;
+  gap: 10px;
+}
+.nk-admin .adm-content > .box.adm-form .adm-form-actions {
+  position: sticky;
+  bottom: 10px;
+  z-index: 2;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--nk-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nk-surface) 88%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--nk-shadow);
+}
+.nk-admin .adm-content > .box.adm-form .adm-form-actions .buy {
+  margin-inline-start: auto;
+}
+
+/* Lists and empty states breathe evenly */
+.nk-admin .adm-content > .nk-panel + .adm-line,
+.nk-admin .adm-content > .adm-line + .adm-line {
+  margin-top: 0;
+}
+.nk-admin .adm-content > .adm-empty {
+  min-height: 220px;
+  align-content: center;
+}
+@media (max-width: 640px) {
+  .nk-admin .nk-page-head {
+    padding-bottom: 8px;
+  }
+  .nk-admin .adm-content > .box.adm-form {
+    padding: 16px !important;
+  }
+  .nk-admin .adm-content > .box.adm-form .adm-form-actions {
+    position: static;
+    border-radius: 18px;
+  }
+}
+
+/* Stat values align with their label in both RTL and LTR */
+.nk-admin .nk-stat b {
+  direction: inherit;
+  text-align: start;
+}

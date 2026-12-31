@@ -1,12 +1,16 @@
 /**
  * NOIR admin + seed script
  *
- * Usage: npm run admin                              (promotes the existing ADMIN_EMAIL user + categories + settings)
+ * Usage: npm run admin                              (creates/updates admin + categories + settings)
+ *        npm run admin -- --password NewPass123!   (changes the admin password)
+ *        npm run admin -- --email boss@noir.shop --password NewPass123!
  *        npm run admin -- --demo                   (also adds the 6 starter products without photos)
  *
  * Needs MONGODB_URI (and MONGODB_DB) in .env.local.
+ * Default admin: admin@noir.shop / NoirAdmin1404!
  */
 import { MongoClient } from "mongodb";
+import bcrypt from "bcryptjs";
 
 const uri = process.env.MONGODB_URI;
 if (!uri) {
@@ -14,35 +18,22 @@ if (!uri) {
   process.exit(1);
 }
 
-const withDemo = process.argv.slice(2).includes("--demo");
+const args = process.argv.slice(2);
+function flagValue(name) {
+  const i = args.indexOf(name);
+  if (i >= 0 && args[i + 1] && !args[i + 1].startsWith("--")) return args[i + 1];
+  const pref = args.find((a) => a.startsWith(name + "="));
+  return pref ? pref.slice(name.length + 1) : "";
+}
+
+const DEFAULT_EMAIL = "admin@noir.shop";
+const DEFAULT_PASSWORD = "NoirAdmin1404!";
+const email = (flagValue("--email") || process.env.ADMIN_EMAIL || DEFAULT_EMAIL).trim().toLowerCase();
+const password = flagValue("--password") || process.env.ADMIN_PASSWORD || DEFAULT_PASSWORD;
+const withDemo = args.includes("--demo");
 
 const client = await MongoClient.connect(uri);
 const db = client.db(process.env.MONGODB_DB || "noir");
-
-const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-if (!adminEmail) {
-  console.error("ADMIN_EMAIL is missing. Set it in .env.local before running npm run admin.");
-  await client.close();
-  process.exit(1);
-}
-
-const adminUser = await db.collection("users").findOne(
-  { email: adminEmail },
-  { collation: { locale: "en", strength: 2 } }
-);
-if (!adminUser) {
-  console.error(`No registered user found for ADMIN_EMAIL (${adminEmail}). Register this email on the store first, then run npm run admin again.`);
-  await client.close();
-  process.exit(1);
-}
-
-if (adminUser.role !== "admin") {
-  await db.collection("users").updateOne(
-    { _id: adminUser._id },
-    { $set: { role: "admin", updatedAt: new Date() } }
-  );
-}
-console.log(`✓ admin access enabled for ${adminEmail}; password unchanged`);
 
 const categories = [
   { key: "jacket", name: { fa: "کاپشن و کت", en: "Jackets" }, order: 1 },
@@ -58,6 +49,36 @@ for (const c of categories) {
   );
 }
 console.log("✓ categories ready");
+
+if (password.length < 8) {
+  console.error("Password must be at least 8 characters.");
+  await client.close();
+  process.exit(1);
+}
+const passwordHash = await bcrypt.hash(password, 12);
+const existing = await db.collection("users").findOne({ email });
+if (existing) {
+  await db.collection("users").updateOne({ email }, { $set: { passwordHash, role: "admin" } });
+  console.log(`✓ admin account updated: ${email}`);
+} else {
+  await db.collection("users").insertOne({
+    email,
+    name: "NOIR Admin",
+    passwordHash,
+    role: "admin",
+    createdAt: new Date(),
+  });
+  console.log(`✓ admin account created: ${email}`);
+}
+
+console.log("");
+console.log("==================================================");
+console.log("  NOIR admin login");
+console.log("  Panel : http://localhost:3000/admin");
+console.log(`  Email : ${email}`);
+console.log(`  Pass  : ${password}`);
+console.log("==================================================");
+console.log("");
 
 if (withDemo) {
   const demo = [

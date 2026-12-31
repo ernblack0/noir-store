@@ -5,10 +5,13 @@ import { SmartPrice } from "./SmartPrice";
 import { useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { compressImage } from "@/lib/image";
+import { compressVideo, formatMB, isVideoFile } from "@/lib/video";
 import { pick, toman } from "@/lib/format";
 import { COLORS, colorDef, MAX_PRODUCT_IMAGES, SIZES } from "@/lib/constants";
 import type { CategoryDTO, ProductDTO } from "@/lib/types";
 import { Icon } from "./Icon";
+import { PriceInput } from "./PriceInput";
+import { PRODUCT_SLOT_KEYS, SLOT_META, buildSlotPlan, sectionsOf, type SlotKey } from "@/lib/slots";
 
 type InventoryDraft = Record<string, Record<string, string>>;
 
@@ -24,12 +27,15 @@ interface FormState {
   infoFa: string;
   infoEn: string;
   images: string[];
+  videos: string[];
   inventory: InventoryDraft;
   sku: string;
   oldPrice: string;
   reorder: string;
   featured: boolean;
   qty: string;
+  slots: SlotKey[];
+  allowReuse: boolean;
 }
 
 const newSku = () => `NR-${Date.now().toString(36).slice(-5).toUpperCase()}`;
@@ -37,7 +43,7 @@ const PALETTE = "0f172a 334155 64748b 94a3b8 cbd5e1 ffffff ef4444 f97316 f59e0b 
 const DEFAULT_COLOR = "#477ef4";
 
 function emptyForm(kind: string): FormState {
-  return { id: null, kind, fa: "", en: "", brand: "NOIR", price: "", color: "", colors: [], infoFa: "", infoEn: "", images: [], inventory: {}, sku: newSku(), oldPrice: "", reorder: "5", featured: false, qty: "1" };
+  return { id: null, kind, fa: "", en: "", brand: "NOIR", price: "", color: "", colors: [], infoFa: "", infoEn: "", images: [], videos: [], inventory: {}, sku: newSku(), oldPrice: "", reorder: "5", featured: false, qty: "1", slots: ["collection_00_all"], allowReuse: false };
 }
 
 function formFromProduct(p: ProductDTO): FormState {
@@ -58,6 +64,9 @@ function formFromProduct(p: ProductDTO): FormState {
     infoFa: p.info.fa,
     infoEn: p.info.en,
     images: [...p.images],
+    videos: [...(p.videos ?? [])],
+    slots: p.slots ?? ["collection_00_all", "scroll_showcase", "lookbooks"],
+    allowReuse: p.allowReuse ?? true,
     inventory,
     sku: p.sku || newSku(),
     oldPrice: p.oldPrice ? String(p.oldPrice) : "",
@@ -87,9 +96,13 @@ export function AdminProducts({
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoStage, setVideoStage] = useState("");
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLInputElement | null>(null);
 
+  const slotPlan = useMemo(() => buildSlotPlan(products), [products]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return products;
@@ -142,6 +155,54 @@ export function AdminProducts({
     }
   };
 
+  const MAX_PRODUCT_VIDEOS = 3;
+  const handleVideos = async (files: FileList | null) => {
+    if (!files || !form) return;
+    setError("");
+    setVideoUploading(true);
+    try {
+      const remaining = MAX_PRODUCT_VIDEOS - form.videos.length;
+      const list = Array.from(files).slice(0, Math.max(0, remaining));
+      if (!list.length) {
+        setError(`حداکثر ${MAX_PRODUCT_VIDEOS} ویدیو برای هر محصول مجاز است.`);
+        return;
+      }
+      const uploaded: string[] = [];
+      for (const file of list) {
+        if (!isVideoFile(file)) throw new Error("فرمت ویدیو باید MP4 یا WebM باشد.");
+        const small = file.size <= 2.2 * 1024 * 1024 && (file.type === "video/mp4" || file.type === "video/webm");
+        setVideoStage(small ? "بارگذاری ویدیو…" : "فشرده‌سازی ویدیو در مرورگر… ۰٪");
+        const blob = small
+          ? file
+          : await compressVideo(file, {
+              maxDim: 1280,
+              fps: 24,
+              bitrate: 1_500_000,
+              maxSeconds: 30,
+              onProgress: (r) => setVideoStage(`فشرده‌سازی ویدیو در مرورگر… ${Math.round(r * 100)}٪`),
+            });
+        if (blob.size > 15.5 * 1024 * 1024) throw new Error("حجم ویدیو بعد از فشرده‌سازی زیاد است. ویدیوی کوتاه‌تر (حداکثر ۳۰ ثانیه) انتخاب کنید.");
+        setVideoStage(`بارگذاری ویدیو (${formatMB(blob.size)})…`);
+        const type = blob.type.startsWith("video/mp4") ? "video/mp4" : "video/webm";
+        const fd = new FormData();
+        fd.append("file", new File([blob], file.name.replace(/\.[^.]+$/, "") + (type === "video/mp4" ? ".mp4" : ".webm"), { type }));
+        const res = await fetch("/api/admin/media", { method: "POST", body: fd, credentials: "same-origin" });
+        const data = await res.json().catch(() => ({}));
+        const url = data?.data?.url ?? data?.url;
+        if (!res.ok || typeof url !== "string") throw new Error(data.error || "آپلود ویدیو ناموفق بود.");
+        uploaded.push(url);
+      }
+      setForm((prev) => (prev ? { ...prev, videos: [...prev.videos, ...uploaded] } : prev));
+      notify(lang === 0 ? "ویدیو فشرده و آپلود شد ✓" : "Video compressed and uploaded ✓");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "خطا در آپلود ویدیو");
+    } finally {
+      setVideoUploading(false);
+      setVideoStage("");
+      if (videoRef.current) videoRef.current.value = "";
+    }
+  };
+
   const toggleColor = (id: string) => {
     setForm((prev) => {
       if (!prev) return prev;
@@ -178,7 +239,10 @@ export function AdminProducts({
         oldPrice: Number(form.oldPrice) || 0,
         reorder: Number(form.reorder) || 0,
         featured: form.featured,
+        slots: form.slots.includes("collection_00_all") ? form.slots : ["collection_00_all", ...form.slots],
+        allowReuse: form.allowReuse,
         images: form.images,
+        videos: form.videos,
         inventory,
       };
       if (form.id) {
@@ -248,14 +312,23 @@ export function AdminProducts({
                   {categories.map((c) => <option key={c.key} value={c.key}>{pick(c.name, lang)}</option>)}
                 </select>
               </label>
-              {field("price", t("قیمت فروش (تومان)", "Price (Toman)"), "3900000", true, "number")}
-              {field("oldPrice", t("قیمت قبل از تخفیف (اختیاری)", "Price before discount"), t("برای نمایش درصد تخفیف", "Optional"), false, "number")}
+              <PriceInput label={t("قیمت فروش", "Sale price")} value={form.price} onChange={(v) => set({ price: v })} required placeholder="3,900,000" />
+              <PriceInput label={t("قیمت قبل از تخفیف (اختیاری)", "Old price (optional)")} value={form.oldPrice} onChange={(v) => set({ oldPrice: v })} />
               {field("qty", t("موجودی هر سایز", "Stock per size"), "1", false, "number")}
               {field("reorder", t("نقطه سفارش مجدد", "Reorder point"), "5", false, "number")}
               {field("en", t("نام انگلیسی (اختیاری)", "English name"), "Oversize Hoodie")}
             </div>
             <h4>{t("تصاویر محصول", "Product images")} <small>({form.images.length} / {MAX_PRODUCT_IMAGES})</small></h4>
-            <p>ترتیب آپلود: ۱) جلو (ویترین، کارت و پرو آنلاین) ۲) پشت ۳) پهلو ۴ به بعد) جزئیات. با ★ هر عکس را کاور کنید.</p>
+            <div className="np-photo-guide">
+              <b>{t("هر عکس از این محصول کجا نمایش داده می‌شود؟", "Where does each photo of this product show?")}</b>
+              <ul>
+                <li><em dir="ltr">1 · COVER ★</em> {t("عکس اول (جلو): کارت محصولات، کالکشن‌ها، لوک‌بوک، استیج محصولات و صفحه محصول", "First photo (front): product cards, editorial collections, lookbook, product stage and product page")}</li>
+                <li><em dir="ltr">2, 3, 4+</em> {t("عکس‌های بعدی (پشت، پهلو، جزئیات): فقط گالری صفحه محصول", "Next photos (back, side, details): only the product page gallery")}</li>
+                <li><em dir="ltr">HERO</em> {t("عکس یا ویدیوی بالای صفحه اصلی (هیرو) اینجا آپلود نمی‌شود؛ از «پوسترساز هیرو» در تب محصولات پنل آپلود کنید.", "The image or video at the top of the home page (hero) is not uploaded here; use “Hero poster builder” in the Products tab of the panel.")}</li>
+              </ul>
+            </div>
+            <p className="np-where">{t("این تصاویر در این بخش‌ها دیده می‌شوند:", "These images are used in:")} {(form.slots.includes("collection_00_all") ? form.slots : ["collection_00_all", ...form.slots]).map((k) => <em key={k} dir="ltr">{SLOT_META[k as SlotKey].code}</em>)}</p>
+            <p>{t("ترتیب آپلود: ۱) جلو (کاور) ۲) پشت ۳) پهلو ۴ به بعد) جزئیات. با ★ هر عکس را کاور کنید.", "Upload order: 1) front (cover) 2) back 3) side 4+) details. Use ★ to make any photo the cover.")}</p>
             <div className="np-images">
               {form.images.map((src, i) => (
                 <figure key={src}>
@@ -277,8 +350,51 @@ export function AdminProducts({
               <input dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://... / img/products/a.jpg" />
               <button type="button" onClick={addUrl}>{t("افزودن آدرس", "Add URL")}</button>
             </div>
+            <h4>{t("ویدیوی محصول", "Product video")} <small>({form.videos.length} / {MAX_PRODUCT_VIDEOS})</small></h4>
+            <p>{t("ویدیوی کوتاه (تا ۳۰ ثانیه) کنار عکس‌ها در گالری صفحه محصول نمایش داده می‌شود. ویدیو قبل از آپلود در مرورگر خودتان فشرده می‌شود تا سرعت سایت پایین نیاید.", "A short clip (up to 30s) shown next to the photos in the product page gallery. The video is compressed in your own browser before upload so the site stays fast.")}</p>
+            <div className="np-videos">
+              {form.videos.map((src) => (
+                <figure key={src}>
+                  <video src={src} muted playsInline preload="metadata" />
+                  <figcaption>{t("ویدیو", "Video")}</figcaption>
+                  <button type="button" aria-label="delete" onClick={() => setForm({ ...form, videos: form.videos.filter((x) => x !== src) })}><Icon n="trash" /></button>
+                </figure>
+              ))}
+              {form.videos.length < MAX_PRODUCT_VIDEOS && (
+                <label className="np-add np-add-video">
+                  {videoUploading ? <span className="spinner" /> : <span aria-hidden="true">🎬</span>}
+                  {videoUploading ? (videoStage || t("در حال فشرده‌سازی…", "Compressing…")) : t("افزودن ویدیو", "Add video")}
+                  <input ref={videoRef} hidden type="file" accept="video/mp4,video/webm" multiple disabled={videoUploading} onChange={(e) => handleVideos(e.target.files)} />
+                </label>
+              )}
+            </div>
             <label className="np-check"><input type="checkbox" checked={form.featured} onChange={(e) => set({ featured: e.target.checked })} />{t("نمایش به‌عنوان پیشنهاد ویژه", "Show as featured")}</label>
             <label><span>{t("توضیحات محصول", "Description")}</span><textarea rows={5} maxLength={600} value={form.infoFa} onChange={(e) => set({ infoFa: e.target.value })} placeholder={t("توضیحات و ویژگی‌های کلیدی...", "Key features...")} /></label>
+          </section>
+          <section className="np-slots">
+            <h3>{t("این محصول در کدام بخش‌های سایت نمایش داده شود؟", "Which sections of the site should show this product?")}</h3>
+            <p>{t("زیر هر بخش نوشته شده دقیقاً کجای صفحه اصلی دیده می‌شود. فقط «همه‌ی محصولات» همه را نشان می‌دهد؛ بقیه فقط محصولات تیک‌خورده را. عکس این محصول همان عکسی است که در بخش «تصاویر محصول» آپلود کرده‌اید.", "Under each section it says exactly where on the home page it appears. Only “All products” lists everything; the others list ticked products only. The product photos used are the ones uploaded in “Product images”.")}</p>
+            <div className="np-slot-grid">
+              {PRODUCT_SLOT_KEYS.map((k) => {
+                const m = SLOT_META[k];
+                const on = form.slots.includes(k) || k === "collection_00_all";
+                return (
+                  <label key={k} data-on={on ? "1" : undefined} data-locked={k === "collection_00_all" ? "1" : undefined}>
+                    <input type="checkbox" checked={on} disabled={k === "collection_00_all"} onChange={(e) => set({ slots: e.target.checked ? [...form.slots, k] : form.slots.filter((x) => x !== k) })} />
+                    <b>{lang === 0 ? m.fa : m.en}</b>
+                    <code dir="ltr">{m.code}</code>
+                    <span className="np-slot-where">{lang === 0 ? m.whereFa : m.whereEn}</span>
+                    <small>{t(`اکنون ${(slotPlan[k]?.length ?? 0).toLocaleString("fa-IR")} محصول`, `${slotPlan[k]?.length ?? 0} products now`)}</small>
+                  </label>
+                );
+              })}
+            </div>
+            {form.id && (() => {
+              const cur = products.find((x) => x.id === form.id);
+              const live = cur ? sectionsOf(cur, slotPlan) : [];
+              return <p className="np-live">{t("اکنون نمایش داده می‌شود در:", "Currently shown in:")} {live.length ? live.map((k) => <em key={k} dir="ltr">{SLOT_META[k].code}</em>) : "—"}</p>;
+            })()}
+            <label className="np-check"><input type="checkbox" checked={form.allowReuse} onChange={(e) => set({ allowReuse: e.target.checked })} />{t("اجازه‌ی تکرار در چند بخش (بدون حذف تکراری‌ها)", "Allow this product to repeat across sections")}</label>
           </section>
           <SmartPrice name={form.fa} onApply={(p) => set({ price: String(p) })} />
           <section>
@@ -342,7 +458,7 @@ export function AdminProducts({
             </div>
           </section>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="buy" disabled={busy || uploading}>{busy ? t("در حال ذخیره…", "Saving…") : t("ثبت محصول در دیتابیس", "Save product")}</button>
+          <button className="buy" disabled={busy || uploading || videoUploading}>{busy || videoUploading ? t("در حال ذخیره…", "Saving…") : t("ثبت محصول در دیتابیس", "Save product")}</button>
           <button type="button" onClick={() => setForm(null)}>{t("انصراف", "Cancel")}</button>
         </div>
       </form>
@@ -384,6 +500,12 @@ export function AdminProducts({
                 </small>
                 <small className={stockSum <= (p.reorder ?? 5) ? "warn" : ""}>
                   {lang === 0 ? "موجودی کل:" : "Total stock:"} {stockSum} · {p.colors.length} {lang === 0 ? "رنگ" : "colors"} · {p.images.length} {lang === 0 ? "عکس" : "photos"}
+                </small>
+                <small className="np-item-slots">
+                  {lang === 0 ? "نمایش در:" : "Shown in:"}{" "}
+                  {sectionsOf(p, slotPlan).map((k) => (
+                    <em key={k} dir="ltr">{SLOT_META[k].code}</em>
+                  ))}
                 </small>
               </span>
               <button onClick={() => startEdit(p)} aria-label={lang === 0 ? "ویرایش" : "Edit"}>

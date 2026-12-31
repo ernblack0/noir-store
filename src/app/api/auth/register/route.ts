@@ -9,12 +9,21 @@ const schema = z.object({
   email: z.string().trim().toLowerCase(),
   password: z.string().min(8).max(200),
   name: z.string().trim().max(80).optional(),
+  adminCode: z.string().optional(),
 });
 
 export const POST = route(async (req: Request) => {
   const body = schema.parse(await readJson(req));
   if (!isValidEmail(body.email)) throw new ApiError("ایمیل معتبر وارد کنید.", 422);
 
+  let role: "admin" | "customer" = "customer";
+  if (body.adminCode && body.adminCode.length > 0) {
+    const expected = process.env.ADMIN_SETUP_CODE;
+    if (!expected || body.adminCode !== expected) {
+      throw new ApiError("کد دسترسی مدیر اشتباه است.", 403);
+    }
+    role = "admin";
+  }
 
   const db = await getDb();
   const existing = await db.collection("users").findOne({ email: body.email });
@@ -30,7 +39,7 @@ export const POST = route(async (req: Request) => {
     name: body.name || "",
     ...(username && { username }),
     passwordHash,
-    role: "customer",
+    role,
     createdAt: new Date(),
   };
   const result = await db.collection("users").insertOne(doc);
